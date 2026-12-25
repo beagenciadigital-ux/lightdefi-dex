@@ -3,67 +3,74 @@ import { useAccount, useConnect, useDisconnect, useSwitchChain } from "wagmi";
 import { bsc } from "wagmi/chains";
 import { Wallet, LogOut, AlertTriangle } from "lucide-react";
 import { shortAddress } from "@/lib/format";
-import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export function ConnectButton() {
   const { address, isConnected, chainId } = useAccount();
   const { connectors, connect, isPending } = useConnect();
   const { disconnect } = useDisconnect();
   const { switchChain } = useSwitchChain();
-  const [open, setOpen] = useState(false);
+  const hasInjected = typeof window !== "undefined" && !!(window as unknown as { ethereum?: unknown }).ethereum;
 
   if (isConnected && address) {
     if (chainId !== bsc.id) {
       return (
-        <button onClick={() => switchChain({ chainId: bsc.id })}
-          className="flex items-center gap-2 rounded-full bg-red-500 px-4 py-2 text-sm font-semibold text-white">
-          <AlertTriangle size={16} /> Trocar pra BNB Chain
-        </button>
+        <Button variant="destructive" onClick={() => switchChain({ chainId: bsc.id })}>
+          <AlertTriangle /> Trocar pra BNB Chain
+        </Button>
       );
     }
     return (
       <div className="flex items-center gap-2">
-        <span className="rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold">{shortAddress(address)}</span>
-        <button aria-label="Desconectar" onClick={() => disconnect()}
-          className="rounded-full border border-border bg-card p-2 text-muted-foreground hover:text-foreground">
-          <LogOut size={16} />
-        </button>
+        <span className="flex min-h-11 items-center rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold">{shortAddress(address)}</span>
+        <Button variant="outline" size="icon" aria-label="Desconectar" onClick={() => disconnect()}>
+          <LogOut />
+        </Button>
       </div>
     );
   }
   return (
-    <div className="relative">
-      <button onClick={() => setOpen((v) => !v)} disabled={isPending}
-        className="flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground shadow-sm disabled:opacity-60">
-        <Wallet size={16} /> {isPending ? "Conectando…" : "Conectar carteira"}
-      </button>
-      {open && (
-        <div className="absolute right-0 z-50 mt-2 w-56 rounded-2xl border border-border bg-card p-2 shadow-xl">
-          {connectors.map((c) => (
-            <button key={c.uid} onClick={() => { connect({ connector: c, chainId: bsc.id }); setOpen(false); }}
-              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium hover:bg-muted">
-              <Wallet size={16} className="text-primary" /> {c.name}
-            </button>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button disabled={isPending}>
+          <Wallet /> {isPending ? "Conectando…" : "Conectar carteira"}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {connectors
+          .filter((c) => c.id !== "injected" || hasInjected)
+          .map((c) => (
+            <DropdownMenuItem key={c.uid} onSelect={() => connect({ connector: c, chainId: bsc.id })}>
+              <Wallet className="text-primary" /> {c.name}
+            </DropdownMenuItem>
           ))}
-          {typeof window !== "undefined" && !(window as unknown as { ethereum?: unknown }).ethereum && (
-            <>
-              <a href={`https://metamask.app.link/dapp/${window.location.host}${window.location.pathname}`}
-                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium hover:bg-muted">
-                <Wallet size={16} className="text-primary" /> Abrir na MetaMask (celular)
+        {!hasInjected && typeof window !== "undefined" && (
+          <>
+            <DropdownMenuItem asChild>
+              <a href={`https://metamask.app.link/dapp/${window.location.host}${window.location.pathname}`}>
+                <Wallet className="text-primary" /> Abrir na MetaMask (celular)
               </a>
-              <a href={`https://link.trustwallet.com/open_url?coin_id=20000714&url=${encodeURIComponent(window.location.href)}`}
-                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium hover:bg-muted">
-                <Wallet size={16} className="text-primary" /> Abrir na Trust Wallet (celular)
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <a href={`https://link.trustwallet.com/open_url?coin_id=20000714&url=${encodeURIComponent(window.location.href)}`}>
+                <Wallet className="text-primary" /> Abrir na Trust Wallet (celular)
               </a>
-              <a href={`https://phantom.app/ul/browse/${encodeURIComponent(window.location.href)}?ref=${encodeURIComponent(window.location.origin)}`}
-                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium hover:bg-muted">
-                <Wallet size={16} className="text-primary" /> Abrir na Phantom (celular)
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <a href={`https://phantom.app/ul/browse/${encodeURIComponent(window.location.href)}?ref=${encodeURIComponent(window.location.origin)}`}>
+                <Wallet className="text-primary" /> Abrir na Phantom (celular)
               </a>
-            </>
-          )}
-          <p className="px-3 py-2 text-xs text-muted-foreground">No celular, abra pelo app da carteira. Rede: BNB Chain.</p>
-        </div>
-      )}
-    </div>
+            </DropdownMenuItem>
+          </>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>
+          Se o app não abrir, abra este site no Safari/Chrome (não dentro de outro app) e toque de novo. Rede: BNB Chain.
+        </DropdownMenuLabel>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

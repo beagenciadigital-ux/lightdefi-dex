@@ -4,6 +4,8 @@ import { usePathname } from "next/navigation";
 import { Sun, Moon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ConnectButton } from "./connect-button";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/", label: "Swap" },
@@ -26,22 +28,20 @@ export function Header() {
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
         <Link href="/" className="flex items-center gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-light.png" alt="Light DeFi" className="h-9 w-9 rounded-full shadow" />
-          <span className="text-lg font-extrabold tracking-tight">Light<span className="text-primary">DeFi</span></span>
+          <img src="/logo-light.png" alt="LightDex" className="h-9 w-9 rounded-full shadow" />
+          <span className="text-lg font-extrabold tracking-tight">Light<span className="text-primary">Dex</span></span>
         </Link>
         <nav className="hidden items-center gap-1 sm:flex">
           {NAV.map((item) => (
-            <Link key={item.href} href={item.href}
-              className={`rounded-full px-4 py-2 text-sm font-semibold ${pathname === item.href ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-              {item.label}
-            </Link>
+            <Button key={item.href} asChild variant={pathname === item.href ? "secondary" : "ghost"} className="font-semibold">
+              <Link href={item.href} aria-current={pathname === item.href ? "page" : undefined}>{item.label}</Link>
+            </Button>
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <button aria-label="Alternar tema" onClick={toggleTheme}
-            className="rounded-full border border-border bg-card p-2 text-muted-foreground hover:text-foreground">
-            {dark ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
+          <Button variant="outline" size="icon" aria-label="Alternar tema claro/escuro" onClick={toggleTheme}>
+            {dark ? <Sun /> : <Moon />}
+          </Button>
           <ConnectButton />
         </div>
       </div>

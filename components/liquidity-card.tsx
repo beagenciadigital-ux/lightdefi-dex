@@ -9,6 +9,10 @@ import { fmtAmount, fmtPct, fmtUsd, plainAmountString } from "@/lib/format";
 import { useTokenUsdPrices, usdValue } from "@/lib/prices";
 import { TokenSelect } from "./token-select";
 import { ConnectButton } from "./connect-button";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Alert } from "@/components/ui/alert";
+import { Separator } from "@/components/ui/separator";
 
 const bySymbol = (s: string | null, fallback: string) =>
   TOKENS.find((t) => t.symbol === s) ?? TOKENS.find((t) => t.symbol === fallback)!;
@@ -157,7 +161,7 @@ export function LiquidityCard() {
   );
 
   return (
-    <section className="w-full max-w-md rounded-3xl border border-border bg-card p-4 shadow-xl sm:p-5">
+    <Card className="w-full max-w-md p-4 shadow-xl sm:p-5">
       <h2 className="mb-1 text-xl font-extrabold">Liquidez</h2>
       <p className="mb-4 text-sm text-muted-foreground">
         {pairAddress
@@ -184,23 +188,22 @@ export function LiquidityCard() {
         {!isConnected ? (
           <div className="flex justify-center"><ConnectButton /></div>
         ) : needApproveA ? (
-          <button disabled={busy} onClick={() => tokenA.address !== "native" && run(() =>
-            writeContractAsync({ address: tokenA.address as Address, abi: erc20Abi, functionName: "approve", args: [ROUTER_V2, rawA] }), "Aprovação")}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3.5 font-extrabold text-primary-foreground disabled:opacity-60">
-            {busy && <Loader2 size={18} className="animate-spin" />} Aprovar {tokenA.symbol}</button>
+          <Button disabled={busy} size="lg" className="w-full font-extrabold" onClick={() => tokenA.address !== "native" && run(() =>
+            writeContractAsync({ address: tokenA.address as Address, abi: erc20Abi, functionName: "approve", args: [ROUTER_V2, rawA] }), "Aprovação")}>
+            {busy && <Loader2 className="animate-spin" />} Aprovar {tokenA.symbol}</Button>
         ) : needApproveB ? (
-          <button disabled={busy} onClick={() => tokenB.address !== "native" && run(() =>
-            writeContractAsync({ address: tokenB.address as Address, abi: erc20Abi, functionName: "approve", args: [ROUTER_V2, rawB] }), "Aprovação")}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3.5 font-extrabold text-primary-foreground disabled:opacity-60">
-            {busy && <Loader2 size={18} className="animate-spin" />} Aprovar {tokenB.symbol}</button>
+          <Button disabled={busy} size="lg" className="w-full font-extrabold" onClick={() => tokenB.address !== "native" && run(() =>
+            writeContractAsync({ address: tokenB.address as Address, abi: erc20Abi, functionName: "approve", args: [ROUTER_V2, rawB] }), "Aprovação")}>
+            {busy && <Loader2 className="animate-spin" />} Aprovar {tokenB.symbol}</Button>
         ) : (
-          <button disabled={busy || rawA === 0n || rawB === 0n} onClick={handleAdd}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3.5 font-extrabold text-primary-foreground disabled:opacity-60">
-            {busy && <Loader2 size={18} className="animate-spin" />} Adicionar liquidez</button>
+          <Button disabled={busy || rawA === 0n || rawB === 0n} onClick={handleAdd} size="lg" className="w-full font-extrabold">
+            {busy && <Loader2 className="animate-spin" />} Adicionar liquidez</Button>
         )}
       </div>
 
       {isConnected && lpBalance != null && (lpBalance as bigint) > 0n && (
+        <>
+        <Separator className="mt-5" />
         <div className="mt-5 rounded-2xl border border-border p-4">
           <p className="font-bold">Sua posição</p>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -210,24 +213,22 @@ export function LiquidityCard() {
           </p>
           <div className="mt-3 flex items-center gap-2">
             {[25, 50, 75, 100].map((v) => (
-              <button key={v} onClick={() => setRemovePct(v)}
-                className={`rounded-full px-3 py-1.5 text-sm font-bold ${removePct === v ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{v}%</button>
+              <Button key={v} size="sm" variant={removePct === v ? "default" : "secondary"} onClick={() => setRemovePct(v)}>{v}%</Button>
             ))}
           </div>
           {needApproveLp ? (
-            <button disabled={busy} onClick={() => pairAddress && run(() =>
-              writeContractAsync({ address: pairAddress, abi: pairAbi, functionName: "approve", args: [ROUTER_V2, lpToRemove] }), "Aprovação LP")}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-primary py-3 font-extrabold text-primary disabled:opacity-60">
-              {busy && <Loader2 size={18} className="animate-spin" />} Aprovar LP</button>
+            <Button disabled={busy} variant="outline" size="lg" className="mt-3 w-full border-primary font-extrabold text-primary" onClick={() => pairAddress && run(() =>
+              writeContractAsync({ address: pairAddress, abi: pairAbi, functionName: "approve", args: [ROUTER_V2, lpToRemove] }), "Aprovação LP")}>
+              {busy && <Loader2 className="animate-spin" />} Aprovar LP</Button>
           ) : (
-            <button disabled={busy || lpToRemove === 0n} onClick={handleRemove}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-full border border-primary py-3 font-extrabold text-primary disabled:opacity-60">
-              {busy && <Loader2 size={18} className="animate-spin" />} Remover {removePct}% da liquidez</button>
+            <Button disabled={busy || lpToRemove === 0n} onClick={handleRemove} variant="outline" size="lg" className="mt-3 w-full border-primary font-extrabold text-primary">
+              {busy && <Loader2 className="animate-spin" />} Remover {removePct}% da liquidez</Button>
           )}
         </div>
+        </>
       )}
 
-      {status && <p className="mt-3 text-sm text-muted-foreground">{status}</p>}
+      {status && <Alert className="mt-3"><span>{status}</span></Alert>}
       {txHash && (
         <a href={`https://bscscan.com/tx/${txHash}`} target="_blank" rel="noreferrer"
           className="mt-2 flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
@@ -236,6 +237,6 @@ export function LiquidityCard() {
       <p className="mt-4 text-xs text-muted-foreground">
         Liquidez pode sofrer perda impermanente se os preços se moverem. Nada aqui é promessa de retorno.
       </p>
-    </section>
+    </Card>
   );
 }

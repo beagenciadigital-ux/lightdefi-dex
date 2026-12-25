@@ -9,6 +9,13 @@ import { fmtAmount, fmtPct, fmtUsd } from "@/lib/format";
 import { useTokenUsdPrices, usdValue } from "@/lib/prices";
 import { TokenSelect } from "./token-select";
 import { ConnectButton } from "./connect-button";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Alert } from "@/components/ui/alert";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { toast } from "sonner";
 
 const BNB = TOKENS.find((t) => t.symbol === "BNB")!;
 const LIGHT = TOKENS.find((t) => t.symbol === "LIGHT")!;
@@ -31,7 +38,6 @@ export function SwapCard() {
   const [to, setTo] = useState<Token>(LIGHT);
   const [amountIn, setAmountIn] = useState("");
   const [slippage, setSlippage] = useState(0.5);
-  const [showSettings, setShowSettings] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
   const prices = useTokenUsdPrices();
@@ -80,7 +86,7 @@ export function SwapCard() {
   const [txHash, setTxHash] = useState<`0x${string}` | undefined>();
   const { isLoading: confirming, isSuccess: confirmed } = useWaitForTransactionReceipt({ hash: txHash });
   useEffect(() => {
-    if (confirmed) { setStatus("Troca confirmada na BNB Chain."); fromBalance.refetch(); toBalance.refetch(); refetchAllowance(); }
+    if (confirmed) { setStatus("Troca confirmada na BNB Chain."); toast.success("Troca confirmada na BNB Chain."); fromBalance.refetch(); toBalance.refetch(); refetchAllowance(); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [confirmed]);
 
@@ -94,7 +100,7 @@ export function SwapCard() {
     try {
       const hash = await writeContractAsync({ address: from.address, abi: erc20Abi, functionName: "approve", args: [ROUTER_V2, maxUint256] });
       setTxHash(hash); setStatus("Aprovação enviada, aguardando confirmação…");
-    } catch (e) { setStatus(e instanceof Error ? e.message.split("\n")[0] : "Aprovação recusada."); }
+    } catch (e) { const m = e instanceof Error ? e.message.split("\n")[0] : "Aprovação recusada."; setStatus(m); toast.error(m); }
   }
 
   async function handleSwap() {
@@ -114,7 +120,7 @@ export function SwapCard() {
           args: [amountInRaw, minOutRaw, path, address, deadline] });
       }
       setTxHash(hash); setStatus("Troca enviada, aguardando confirmação…");
-    } catch (e) { setStatus(e instanceof Error ? e.message.split("\n")[0] : "Troca recusada."); }
+    } catch (e) { const m = e instanceof Error ? e.message.split("\n")[0] : "Troca recusada."; setStatus(m); toast.error(m); }
   }
 
   function flip() { setFrom(to); setTo(from); setAmountIn(""); }
@@ -128,30 +134,33 @@ export function SwapCard() {
   const busy = writing || confirming;
 
   return (
-    <section className="w-full max-w-md rounded-3xl border border-border bg-card p-4 shadow-xl sm:p-5">
+    <Card className="w-full max-w-md p-4 shadow-xl sm:p-5">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-xl font-extrabold">Swap</h2>
-        <button aria-label="Configurações de slippage" onClick={() => setShowSettings((v) => !v)}
-          className="rounded-full p-2 text-muted-foreground hover:bg-muted hover:text-foreground"><Settings2 size={20} /></button>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="secondary" size="sm" aria-label="Configurações de slippage">
+              <Settings2 /> Slippage {String(slippage).replace(".", ",")}%
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent>
+            <p className="mb-2 text-sm font-semibold">Slippage tolerado</p>
+            <div className="flex flex-wrap items-center gap-2">
+              {[0.1, 0.5, 1, 3].map((v) => (
+                <Button key={v} size="sm" variant={slippage === v ? "default" : "secondary"} onClick={() => setSlippage(v)}>
+                  {String(v).replace(".", ",")}%
+                </Button>
+              ))}
+              <span className="flex items-center gap-1">
+                <Input type="number" min="0.01" step="0.1" value={slippage} aria-label="Slippage personalizado em %"
+                  onChange={(e) => setSlippage(Math.max(0.01, Number(e.target.value) || 0.5))}
+                  className="min-h-9 w-20 rounded-full text-right font-bold" />%
+              </span>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">Se o preço mover mais que isso, a troca reverte e você não perde os tokens.</p>
+          </PopoverContent>
+        </Popover>
       </div>
-
-      {showSettings && (
-        <div className="mb-4 rounded-2xl bg-muted p-3">
-          <p className="mb-2 text-sm font-semibold">Slippage tolerado</p>
-          <div className="flex flex-wrap items-center gap-2">
-            {[0.1, 0.5, 1, 3].map((v) => (
-              <button key={v} onClick={() => setSlippage(v)}
-                className={`rounded-full px-3 py-1.5 text-sm font-bold ${slippage === v ? "bg-primary text-primary-foreground" : "bg-card"}`}>{v}%</button>
-            ))}
-            <span className="flex items-center gap-1 rounded-full bg-card px-3 py-1.5 text-sm">
-              <input type="number" min="0.01" step="0.1" value={slippage}
-                onChange={(e) => setSlippage(Math.max(0.01, Number(e.target.value) || 0.5))}
-                className="w-14 bg-transparent text-right font-bold outline-none" />%
-            </span>
-          </div>
-          <p className="mt-2 text-xs text-muted-foreground">Se o preço mover mais que isso, a troca reverte e você não perde os tokens.</p>
-        </div>
-      )}
 
       <div className="rounded-2xl bg-muted p-4">
         <div className="mb-1 flex items-center justify-between text-sm text-muted-foreground">
@@ -174,10 +183,10 @@ export function SwapCard() {
       </div>
 
       <div className="relative z-10 -my-3 flex justify-center">
-        <button aria-label="Inverter tokens" onClick={flip}
-          className="rounded-full border-4 border-card bg-primary p-2 text-primary-foreground shadow hover:rotate-180 transition-transform duration-300">
-          <ArrowDown size={18} strokeWidth={2.5} />
-        </button>
+        <Button size="icon" aria-label="Inverter tokens" onClick={flip}
+          className="border-4 border-card shadow transition-transform duration-300 hover:rotate-180 motion-reduce:transition-none motion-reduce:hover:rotate-0">
+          <ArrowDown strokeWidth={2.5} />
+        </Button>
       </div>
 
       <div className="rounded-2xl bg-muted p-4">
@@ -209,7 +218,9 @@ export function SwapCard() {
           <div className="flex justify-between gap-2"><dt className="text-muted-foreground">Mínimo recebido (slippage {fmtPct(slippage, slippage % 1 === 0 ? 0 : 1)})</dt>
             <dd className="text-right font-semibold">{fmtAmount(Number(formatUnits(minOutRaw, to.decimals)))} {to.symbol}
               {minOutUsd != null ? <span className="block text-xs font-medium text-muted-foreground">≈ {fmtUsd(minOutUsd)}</span> : null}</dd></div>
-          <div className="flex justify-between"><dt className="text-muted-foreground">Impacto de preço</dt>
+          <div className="flex justify-between"><dt className="text-muted-foreground">
+            <Tooltip><TooltipTrigger className="cursor-help underline decoration-dotted underline-offset-2">Impacto de preço</TooltipTrigger>
+            <TooltipContent>Quanto a sua troca move o preço da pool. Acima de 5%, considere trocar um valor menor.</TooltipContent></Tooltip></dt>
             <dd className={`font-semibold ${priceImpact != null && priceImpact > 5 ? "text-red-500" : priceImpact != null && priceImpact > 2 ? "text-orange-500" : ""}`}>
               {priceImpact != null ? fmtPct(priceImpact) : "—"}</dd></div>
           <div className="flex justify-between"><dt className="text-muted-foreground">Taxa da pool</dt>
@@ -223,25 +234,23 @@ export function SwapCard() {
         {!isConnected ? (
           <div className="flex justify-center"><ConnectButton /></div>
         ) : insufficient ? (
-          <button disabled className="w-full rounded-full bg-muted py-3.5 font-bold text-muted-foreground">Saldo insuficiente de {from.symbol}</button>
+          <Button disabled variant="secondary" size="lg" className="w-full">Saldo insuficiente de {from.symbol}</Button>
         ) : needsApproval ? (
-          <button onClick={handleApprove} disabled={busy}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3.5 font-extrabold text-primary-foreground disabled:opacity-60">
-            {busy && <Loader2 size={18} className="animate-spin" />} Aprovar {from.symbol}
-          </button>
+          <Button onClick={handleApprove} disabled={busy} size="lg" className="w-full font-extrabold">
+            {busy && <Loader2 className="animate-spin" />} Aprovar {from.symbol}
+          </Button>
         ) : (
-          <button onClick={handleSwap} disabled={busy || amountInRaw === 0n || amountOut == null}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3.5 font-extrabold text-primary-foreground disabled:opacity-60">
-            {busy && <Loader2 size={18} className="animate-spin" />}
+          <Button onClick={handleSwap} disabled={busy || amountInRaw === 0n || amountOut == null} size="lg" className="w-full font-extrabold">
+            {busy && <Loader2 className="animate-spin" />}
             {amountInRaw === 0n ? "Digite um valor" : amountOut == null ? "Sem liquidez pra esse par" : `Trocar ${from.symbol} por ${to.symbol}`}
-          </button>
+          </Button>
         )}
       </div>
 
       {status && (
-        <p className="mt-3 flex items-start gap-2 text-sm text-muted-foreground">
-          {confirmed && <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-green-500" />}<span>{status}</span>
-        </p>
+        <Alert className="mt-3">
+          {confirmed && <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-green-600 dark:text-green-400" />}<span>{status}</span>
+        </Alert>
       )}
       {txHash && (
         <a href={`https://bscscan.com/tx/${txHash}`} target="_blank" rel="noreferrer"
@@ -252,6 +261,6 @@ export function SwapCard() {
       <p className="mt-4 text-center text-xs text-muted-foreground">
         Liquidez das pools V2 da PancakeSwap na BNB Chain. Confira o contrato do token antes de trocar.
       </p>
-    </section>
+    </Card>
   );
 }

@@ -1,8 +1,8 @@
-# LightDeFi DEX
+# LightDex
 
-DEX do projeto **Light DeFi (LIGHT)** na BNB Chain — energia solar fotovoltaica + DeFi.
+**LightDex**, a DEX do projeto **Light DeFi (LIGHT)** na BNB Chain — energia solar fotovoltaica + DeFi.
 O token LIGHT (BEP-20, `0x842668E2B9A73240aBF6532DEdC89c9c3e050C98`, 9 decimais) financia
-usinas solares no Brasil e no mundo; esta DEX é a casa de troca e liquidez do token.
+usinas solares no Brasil e no mundo; a LightDex é a casa de troca e liquidez do token.
 
 ## O que funciona hoje
 
@@ -44,6 +44,6 @@ basta trocar `ROUTER_V2`/`FACTORY_V2` em `lib/tokens.ts`. Farm/staking também �
 
 ## Segurança
 
-Nenhum segredo em código/repo/front. Nenhuma chave privada em lugar nenhum. A DEX nunca
+Nenhum segredo em código/repo/front. Nenhuma chave privada em lugar nenhum. A LightDex nunca
 custodia fundos: toda troca é assinada na carteira do usuário direto no contrato do router.
 Confira sempre o endereço do token antes de trocar. Cripto envolve risco.

@@ -8,6 +8,11 @@ import { factoryAbi, pairAbi } from "@/lib/abis";
 import { fmtAmount, fmtUsd } from "@/lib/format";
 import { useTokenUsdPrices } from "@/lib/prices";
 import { TokenIcon } from "./token-select";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 const bySymbol = (s: string) => TOKENS.find((t) => t.symbol === s)!;
 const FEATURED: [Token, Token][] = [
@@ -64,21 +69,21 @@ export function PoolsList() {
   return (
     <div className="space-y-3">
       {rows.map((row, i) => (
-        <article key={i} className={`rounded-3xl border bg-card p-4 shadow-sm sm:p-5 ${i === 0 ? "border-primary ring-1 ring-primary/40" : "border-border"}`}>
+        <Card key={i} className={cn("p-4 sm:p-5", i === 0 && "border-primary ring-1 ring-primary/40")}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <span className="flex -space-x-2"><TokenIcon token={row.a} size={36} /><TokenIcon token={row.b} size={36} /></span>
               <div>
                 <h3 className="flex items-center gap-2 font-extrabold">
                   {row.a.symbol} / {row.b.symbol}
-                  {i === 0 && <span className="flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-extrabold text-primary-foreground"><Sun size={11} /> POOL DA CASA</span>}
+                  {i === 0 && <Badge><Sun size={11} /> POOL DA CASA</Badge>}
                 </h3>
                 <p className="text-xs text-muted-foreground">Taxa 0,25% · V2</p>
               </div>
             </div>
             <div className="text-right">
               <p className="text-xs text-muted-foreground">Liquidez (TVL)</p>
-              <p className="text-lg font-extrabold">{row.exists && "tvl" in row ? fmtUsd(row.tvl ?? null) : row.exists ? "…" : "—"}</p>
+              {row.exists && !("tvl" in row) ? <Skeleton className="ml-auto h-6 w-24" aria-label="Carregando liquidez" /> : <p className="text-lg font-extrabold">{row.exists && "tvl" in row ? fmtUsd(row.tvl ?? null) : "—"}</p>}
             </div>
           </div>
           {row.exists && "reserveA" in row && row.reserveA != null ? (
@@ -103,18 +108,18 @@ export function PoolsList() {
             </p>
           )}
           <div className="mt-3 flex flex-wrap gap-2">
-            <Link href={`/liquidity/?a=${row.a.symbol}&b=${row.b.symbol}`}
-              className="flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">
-              <Plus size={15} /> Adicionar liquidez
-            </Link>
+            <Button asChild>
+              <Link href={`/liquidity/?a=${row.a.symbol}&b=${row.b.symbol}`}><Plus /> Adicionar liquidez</Link>
+            </Button>
             {row.exists && row.pair && (
-              <a href={`https://bscscan.com/address/${row.pair}`} target="_blank" rel="noreferrer"
-                className="flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-muted">
-                Contrato da pool <ExternalLink size={14} />
-              </a>
+              <Button asChild variant="outline" className="font-semibold">
+                <a href={`https://bscscan.com/address/${row.pair}`} target="_blank" rel="noreferrer">
+                  Contrato da pool <ExternalLink />
+                </a>
+              </Button>
             )}
           </div>
-        </article>
+        </Card>
       ))}
       <p className="pt-2 text-center text-xs text-muted-foreground">
         TVL lido das reservas on-chain + preço USD público. APR depende do volume de trocas e não é exibido pra não inventar número.

@@ -1,36 +1,36 @@
 import { Sun, Zap, Droplets } from "lucide-react";
 import { SwapCard } from "@/components/swap-card";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
 export default function HomePage() {
   return (
     <div className="flex flex-col items-center">
       <section className="py-10 text-center sm:py-14">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo-light.png" alt="Light DeFi" className="mx-auto mb-4 h-20 w-20 rounded-full shadow-lg" />
-        <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-muted px-4 py-1.5 text-sm font-bold text-primary">
-          <Sun size={16} /> Energia solar + DeFi
-        </p>
+        <img src="/logo-light.png" alt="LightDex" className="mx-auto mb-4 h-20 w-20 rounded-full shadow-lg" />
+        <Badge variant="secondary" className="mb-3 px-4 py-1.5 text-sm text-primary"><Sun size={16} /> LightDex · Energia solar + DeFi</Badge>
         <h1 className="mx-auto max-w-2xl text-4xl font-extrabold tracking-tight sm:text-5xl">
           Troque <span className="bg-gradient-to-r from-amber-500 to-orange-500 bg-clip-text text-transparent">LIGHT</span> na BNB Chain
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-base text-muted-foreground sm:text-lg">
           O Light DeFi financia usinas solares fotovoltaicas no Brasil e no mundo, e os detentores do
-          token participam dos resultados das usinas. Aqui você compra, vende e fornece liquidez do
+          token participam dos resultados das usinas. Na LightDex você compra, vende e fornece liquidez do
           LIGHT direto da sua carteira, sem intermediário.
         </p>
       </section>
       <SwapCard />
       <section className="mt-12 grid w-full max-w-3xl gap-3 sm:grid-cols-3">
         {[
-          { icon: Sun, title: "Token da casa", text: "LIGHT é o par padrão da DEX: BNB → LIGHT em um clique, direto na pool oficial." },
+          { icon: Sun, title: "Token da casa", text: "LIGHT é o par padrão da LightDex: BNB → LIGHT em um clique, direto na pool oficial." },
           { icon: Zap, title: "Swap de verdade", text: "Cotação ao vivo on-chain, slippage configurável e impacto de preço antes de confirmar." },
           { icon: Droplets, title: "Liquidez", text: "Forneça liquidez nas pools e receba parte da taxa de 0,25% de cada troca." },
         ].map(({ icon: Icon, title, text }) => (
-          <article key={title} className="rounded-3xl border border-border bg-card p-5 shadow-sm">
+          <Card key={title} className="p-5">
             <Icon size={24} className="text-primary" />
             <h3 className="mt-2 font-extrabold">{title}</h3>
             <p className="mt-1 text-sm text-muted-foreground">{text}</p>
-          </article>
+          </Card>
         ))}
       </section>
     </div>

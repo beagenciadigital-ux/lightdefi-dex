@@ -1,12 +1,16 @@
 "use client";
 import { useState } from "react";
-import { ChevronDown, Search, X, Sun } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { isAddress, type Address } from "viem";
 import { useReadContracts } from "wagmi";
 import { TOKENS, type Token } from "@/lib/tokens";
 import { erc20Abi } from "@/lib/abis";
 import { fmtUsd, shortAddress } from "@/lib/format";
 import { useTokenUsdPrices } from "@/lib/prices";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 export function TokenIcon({ token, size = 24 }: { token: Token; size?: number }) {
   if (token.symbol === "LIGHT") {
@@ -50,58 +54,55 @@ export function TokenSelect({ value, onChange, exclude }: {
   );
 
   return (
-    <>
-      <button onClick={() => setOpen(true)}
-        className="flex shrink-0 items-center gap-2 rounded-full border border-border bg-card py-1.5 pl-1.5 pr-2.5 font-bold shadow-sm hover:bg-muted">
-        <TokenIcon token={value} /> {value.symbol} <ChevronDown size={16} className="text-muted-foreground" />
-      </button>
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" onClick={() => setOpen(false)}>
-          <div className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-card p-4 shadow-2xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-lg font-bold">Selecionar token</h3>
-              <button aria-label="Fechar" onClick={() => setOpen(false)} className="rounded-full p-1 text-muted-foreground hover:text-foreground"><X size={20} /></button>
-            </div>
-            <div className="mb-3 flex items-center gap-2 rounded-2xl border border-border bg-background px-3 py-2.5">
-              <Search size={18} className="text-muted-foreground" />
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar nome ou colar endereço do contrato"
-                className="w-full bg-transparent text-sm outline-none" />
-            </div>
-            <div className="space-y-1">
-              {filtered.map((t) => (
-                <button key={t.symbol + t.address} onClick={() => { onChange(t); setOpen(false); setQuery(""); }}
-                  className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left hover:bg-muted">
-                  <TokenIcon token={t} size={36} />
-                  <span className="flex-1">
-                    <span className="flex items-center gap-2 font-bold">{t.symbol}
-                      {t.featured && <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-extrabold text-primary-foreground">TOKEN DA CASA</span>}
-                    </span>
-                    <span className="block text-xs text-muted-foreground">{t.name}</span>
-                  </span>
-                  {prices[t.symbol] != null && (
-                    <span className="text-sm font-semibold text-muted-foreground">≈ {fmtUsd(prices[t.symbol])}</span>
-                  )}
-                </button>
-              ))}
-              {importedToken && (
-                <button onClick={() => { onChange(importedToken); setOpen(false); setQuery(""); }}
-                  className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-primary px-3 py-2.5 text-left hover:bg-muted">
-                  <TokenIcon token={importedToken} size={36} />
-                  <span className="flex-1">
-                    <span className="font-bold">{importedToken.symbol}</span>
-                    <span className="block text-xs text-muted-foreground">{importedToken.name} · {shortAddress(importAddress!)} · importar</span>
-                  </span>
-                </button>
-              )}
-              {filtered.length === 0 && !importedToken && (
-                <p className="px-3 py-4 text-center text-sm text-muted-foreground">
-                  Nenhum token encontrado. Cole o endereço do contrato (BEP-20) pra importar.
-                </p>
-              )}
-            </div>
-          </div>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" className="shrink-0 py-1.5 pl-1.5 pr-2.5" aria-label={`Selecionar token, atual ${value.symbol}`}>
+          <TokenIcon token={value} /> {value.symbol} <ChevronDown className="text-muted-foreground" />
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Selecionar token</DialogTitle>
+          <DialogDescription>Busque pelo nome ou cole o endereço do contrato BEP-20 pra importar.</DialogDescription>
+        </DialogHeader>
+        <div className="relative mb-3">
+          <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar nome ou colar endereço do contrato"
+            aria-label="Buscar token" className="pl-10" autoFocus />
         </div>
-      )}
-    </>
+        <div className="space-y-1">
+          {filtered.map((t) => (
+            <button key={t.symbol + t.address} onClick={() => { onChange(t); setOpen(false); setQuery(""); }}
+              className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <TokenIcon token={t} size={36} />
+              <span className="flex-1">
+                <span className="flex items-center gap-2 font-bold">{t.symbol}
+                  {t.featured && <Badge>TOKEN DA CASA</Badge>}
+                </span>
+                <span className="block text-xs text-muted-foreground">{t.name}</span>
+              </span>
+              {prices[t.symbol] != null && (
+                <span className="text-sm font-semibold text-muted-foreground">≈ {fmtUsd(prices[t.symbol])}</span>
+              )}
+            </button>
+          ))}
+          {importedToken && (
+            <button onClick={() => { onChange(importedToken); setOpen(false); setQuery(""); }}
+              className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-primary px-3 py-2.5 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <TokenIcon token={importedToken} size={36} />
+              <span className="flex-1">
+                <span className="font-bold">{importedToken.symbol}</span>
+                <span className="block text-xs text-muted-foreground">{importedToken.name} · {shortAddress(importAddress!)} · importar</span>
+              </span>
+            </button>
+          )}
+          {filtered.length === 0 && !importedToken && (
+            <p className="px-3 py-4 text-center text-sm text-muted-foreground">
+              Nenhum token encontrado. Cole o endereço do contrato (BEP-20) pra importar.
+            </p>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

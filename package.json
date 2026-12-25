@@ -2,7 +2,7 @@
   "name": "lightdefi-dex",
   "private": true,
   "version": "0.1.0",
-  "description": "LightDeFi — DEX na BNB Chain: swap e liquidez via Router V2 da PancakeSwap, contratos próprios AMM em contracts/ (fase 2).",
+  "description": "LightDex — DEX do Light DeFi na BNB Chain: swap e liquidez via Router V2 da PancakeSwap, contratos próprios AMM em contracts/ (fase 2).",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -11,12 +11,20 @@
     "quote:proof": "node scripts/quote-proof.mjs"
   },
   "dependencies": {
+    "@radix-ui/react-dialog": "^1.3.6",
+    "@radix-ui/react-dropdown-menu": "^2.3.1",
+    "@radix-ui/react-popover": "^1.4.1",
+    "@radix-ui/react-separator": "^1.2.4",
+    "@radix-ui/react-slot": "^1.5.4",
+    "@radix-ui/react-tooltip": "^1.5.1",
     "@tanstack/react-query": "^5.62.0",
+    "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.556.0",
     "next": "15.5.31",
     "react": "19.2.3",
     "react-dom": "19.2.3",
+    "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.3",
     "viem": "^2.21.0",
     "wagmi": "^2.14.0"
