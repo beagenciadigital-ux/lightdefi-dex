@@ -1,0 +1,32 @@
+{
+  "name": "lightdefi-dex",
+  "private": true,
+  "version": "0.1.0",
+  "description": "LightDeFi — DEX na BNB Chain: swap e liquidez via Router V2 da PancakeSwap, contratos próprios AMM em contracts/ (fase 2).",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "quote:proof": "node scripts/quote-proof.mjs"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.62.0",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.556.0",
+    "next": "15.5.31",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "tailwind-merge": "^3.7.3",
+    "viem": "^2.21.0",
+    "wagmi": "^2.14.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^24.10.1",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3"
+  }
+}
