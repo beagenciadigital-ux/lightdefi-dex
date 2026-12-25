@@ -5,8 +5,8 @@ import { formatUnits, parseUnits, maxUint256, type Address } from "viem";
 import { useAccount, useBalance, useReadContract, useWriteContract, useWaitForTransactionReceipt } from "wagmi";
 import { TOKENS, ROUTER_V2, POOL_FEE_BPS, swapPath, tokenAddress, type Token } from "@/lib/tokens";
 import { routerAbi, erc20Abi } from "@/lib/abis";
-import { fmtAmount, fmtUsd } from "@/lib/format";
-import { useUsdPrices } from "@/lib/prices";
+import { fmtAmount, fmtPct, fmtUsd } from "@/lib/format";
+import { useTokenUsdPrices, usdValue } from "@/lib/prices";
 import { TokenSelect } from "./token-select";
 import { ConnectButton } from "./connect-button";
 
@@ -34,7 +34,7 @@ export function SwapCard() {
   const [showSettings, setShowSettings] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
-  const { data: prices } = useUsdPrices();
+  const prices = useTokenUsdPrices();
   const fromBalance = useTokenBalance(from, address);
   const toBalance = useTokenBalance(to, address);
 
@@ -118,8 +118,12 @@ export function SwapCard() {
   }
 
   function flip() { setFrom(to); setTo(from); setAmountIn(""); }
-  const fromUsd = from.coingeckoId && prices?.[from.coingeckoId] && Number(amountIn) > 0
-    ? Number(amountIn) * prices[from.coingeckoId] : null;
+  const fromUsd = Number(amountIn) > 0 ? usdValue(from, Number(amountIn), prices) : null;
+  const toUsd = amountOut != null && amountOut > 0 ? usdValue(to, amountOut, prices) : null;
+  const fromBalanceUsd = usdValue(from, fromBalance.formatted, prices);
+  const toBalanceUsd = usdValue(to, toBalance.formatted, prices);
+  const fromUnitUsd = prices[from.symbol] ?? null;
+  const minOutUsd = usdValue(to, Number(formatUnits(minOutRaw, to.decimals)), prices);
   const rate = amountOut != null && Number(amountIn) > 0 ? amountOut / Number(amountIn) : null;
   const busy = writing || confirming;
 
@@ -154,8 +158,9 @@ export function SwapCard() {
           <span>Você paga</span>
           {isConnected && fromBalance.formatted != null && (
             <button className="font-medium hover:text-foreground"
-              onClick={() => setAmountIn(String(fromBalance.formatted))}>
-              Saldo: {fmtAmount(fromBalance.formatted)} {from.symbol} · MAX
+              onClick={() => fromBalance.raw != null && setAmountIn(formatUnits(fromBalance.raw, from.decimals))}>
+              Saldo: {fmtAmount(fromBalance.formatted)} {from.symbol}
+              {fromBalanceUsd != null ? ` (≈ ${fmtUsd(fromBalanceUsd)})` : ""} · MAX
             </button>
           )}
         </div>
@@ -165,7 +170,7 @@ export function SwapCard() {
             className="w-full min-w-0 bg-transparent text-3xl font-extrabold outline-none placeholder:text-muted-foreground/50" />
           <TokenSelect value={from} exclude={to} onChange={setFrom} />
         </div>
-        <p className="mt-1 text-sm text-muted-foreground">{fromUsd != null ? fmtUsd(fromUsd) : " "}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{fromUsd != null ? `≈ ${fmtUsd(fromUsd)}` : " "}</p>
       </div>
 
       <div className="relative z-10 -my-3 flex justify-center">
@@ -178,7 +183,10 @@ export function SwapCard() {
       <div className="rounded-2xl bg-muted p-4">
         <div className="mb-1 flex items-center justify-between text-sm text-muted-foreground">
           <span>Você recebe {quoting && amountInRaw > 0n ? "(cotando…)" : ""}</span>
-          {isConnected && toBalance.formatted != null && <span>Saldo: {fmtAmount(toBalance.formatted)} {to.symbol}</span>}
+          {isConnected && toBalance.formatted != null && (
+            <span>Saldo: {fmtAmount(toBalance.formatted)} {to.symbol}
+              {toBalanceUsd != null ? ` (≈ ${fmtUsd(toBalanceUsd)})` : ""}</span>
+          )}
         </div>
         <div className="flex items-center gap-3">
           <input readOnly placeholder="0,0" value={amountOut != null ? fmtAmount(amountOut) : ""}
@@ -186,19 +194,26 @@ export function SwapCard() {
           <TokenSelect value={to} exclude={from} onChange={setTo} />
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          {rate != null ? `1 ${from.symbol} ≈ ${fmtAmount(rate)} ${to.symbol}` : " "}
+          {toUsd != null ? `≈ ${fmtUsd(toUsd)}` : " "}
+        </p>
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          {rate != null
+            ? `1 ${from.symbol} ≈ ${fmtAmount(rate)} ${to.symbol}` +
+              (fromUnitUsd != null ? ` · 1 ${from.symbol} ≈ ${fmtUsd(fromUnitUsd)}` : "")
+            : " "}
         </p>
       </div>
 
       {amountInRaw > 0n && amountOut != null && (
         <dl className="mt-4 space-y-1.5 rounded-2xl border border-border p-3 text-sm">
-          <div className="flex justify-between"><dt className="text-muted-foreground">Mínimo recebido (slippage {slippage}%)</dt>
-            <dd className="font-semibold">{fmtAmount(Number(formatUnits(minOutRaw, to.decimals)))} {to.symbol}</dd></div>
+          <div className="flex justify-between gap-2"><dt className="text-muted-foreground">Mínimo recebido (slippage {fmtPct(slippage, slippage % 1 === 0 ? 0 : 1)})</dt>
+            <dd className="text-right font-semibold">{fmtAmount(Number(formatUnits(minOutRaw, to.decimals)))} {to.symbol}
+              {minOutUsd != null ? <span className="block text-xs font-medium text-muted-foreground">≈ {fmtUsd(minOutUsd)}</span> : null}</dd></div>
           <div className="flex justify-between"><dt className="text-muted-foreground">Impacto de preço</dt>
             <dd className={`font-semibold ${priceImpact != null && priceImpact > 5 ? "text-red-500" : priceImpact != null && priceImpact > 2 ? "text-orange-500" : ""}`}>
-              {priceImpact != null ? priceImpact.toFixed(2) + "%" : "—"}</dd></div>
+              {priceImpact != null ? fmtPct(priceImpact) : "—"}</dd></div>
           <div className="flex justify-between"><dt className="text-muted-foreground">Taxa da pool</dt>
-            <dd className="font-semibold">{(POOL_FEE_BPS / 100).toFixed(2)}% por pool</dd></div>
+            <dd className="font-semibold">{fmtPct(POOL_FEE_BPS / 100)} por pool</dd></div>
           <div className="flex justify-between"><dt className="text-muted-foreground">Rota</dt>
             <dd className="font-semibold">{path.length === 2 ? `${from.symbol} → ${to.symbol}` : `${from.symbol} → WBNB → ${to.symbol}`}</dd></div>
         </dl>

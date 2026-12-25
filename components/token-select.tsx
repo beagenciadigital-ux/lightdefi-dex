@@ -5,7 +5,8 @@ import { isAddress, type Address } from "viem";
 import { useReadContracts } from "wagmi";
 import { TOKENS, type Token } from "@/lib/tokens";
 import { erc20Abi } from "@/lib/abis";
-import { shortAddress } from "@/lib/format";
+import { fmtUsd, shortAddress } from "@/lib/format";
+import { useTokenUsdPrices } from "@/lib/prices";
 
 export function TokenIcon({ token, size = 24 }: { token: Token; size?: number }) {
   if (token.symbol === "LIGHT") {
@@ -27,6 +28,7 @@ export function TokenSelect({ value, onChange, exclude }: {
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const prices = useTokenUsdPrices();
   const importAddress = isAddress(query.trim()) ? (query.trim() as Address) : undefined;
   const { data: imported } = useReadContracts({
     contracts: importAddress ? [
@@ -76,6 +78,9 @@ export function TokenSelect({ value, onChange, exclude }: {
                     </span>
                     <span className="block text-xs text-muted-foreground">{t.name}</span>
                   </span>
+                  {prices[t.symbol] != null && (
+                    <span className="text-sm font-semibold text-muted-foreground">≈ {fmtUsd(prices[t.symbol])}</span>
+                  )}
                 </button>
               ))}
               {importedToken && (

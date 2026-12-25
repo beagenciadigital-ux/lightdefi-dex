@@ -6,7 +6,7 @@ import { useReadContracts } from "wagmi";
 import { TOKENS, FACTORY_V2, tokenAddress, type Token } from "@/lib/tokens";
 import { factoryAbi, pairAbi } from "@/lib/abis";
 import { fmtAmount, fmtUsd } from "@/lib/format";
-import { useUsdPrices } from "@/lib/prices";
+import { useTokenUsdPrices } from "@/lib/prices";
 import { TokenIcon } from "./token-select";
 
 const bySymbol = (s: string) => TOKENS.find((t) => t.symbol === s)!;
@@ -20,7 +20,7 @@ const FEATURED: [Token, Token][] = [
 ];
 
 export function PoolsList() {
-  const { data: prices } = useUsdPrices();
+  const prices = useTokenUsdPrices();
   const { data: pairAddresses } = useReadContracts({
     contracts: FEATURED.map(([a, b]) => ({
       address: FACTORY_V2, abi: factoryAbi, functionName: "getPair" as const,
@@ -49,13 +49,16 @@ export function PoolsList() {
     const aIsToken0 = token0.toLowerCase() === tokenAddress(p.a).toLowerCase();
     const reserveA = Number(formatUnits(aIsToken0 ? reserves[0] : reserves[1], p.a.decimals));
     const reserveB = Number(formatUnits(aIsToken0 ? reserves[1] : reserves[0], p.b.decimals));
-    const priceA = p.a.coingeckoId ? prices?.[p.a.coingeckoId] : undefined;
-    const priceB = p.b.coingeckoId ? prices?.[p.b.coingeckoId] : undefined;
-    // LIGHT não tem preço CoinGecko aqui: deriva da pool LIGHT/BNB.
+    // Preço em dólar por símbolo; o do LIGHT já vem derivado da pool LIGHT/WBNB.
+    const priceA = prices[p.a.symbol];
+    const priceB = prices[p.b.symbol];
     const derivedA = !priceA && priceB && reserveA > 0 ? (reserveB * priceB) / reserveA : priceA;
-    const tvl = derivedA && priceB ? reserveA * derivedA + reserveB * priceB
-      : priceA && !priceB && reserveB > 0 ? reserveA * priceA * 2 : null;
-    return { ...p, exists: true as const, reserveA, reserveB, tvl };
+    const derivedB = !priceB && priceA && reserveB > 0 ? (reserveA * priceA) / reserveB : priceB;
+    const reserveAUsd = derivedA ? reserveA * derivedA : null;
+    const reserveBUsd = derivedB ? reserveB * derivedB : null;
+    const tvl = reserveAUsd != null && reserveBUsd != null ? reserveAUsd + reserveBUsd : null;
+    return { ...p, exists: true as const, reserveA, reserveB, tvl,
+             priceA: derivedA ?? null, priceB: derivedB ?? null, reserveAUsd, reserveBUsd };
   });
 
   return (
@@ -79,10 +82,21 @@ export function PoolsList() {
             </div>
           </div>
           {row.exists && "reserveA" in row && row.reserveA != null ? (
-            <p className="mt-3 text-sm text-muted-foreground">
-              Reservas: <strong className="text-foreground">{fmtAmount(row.reserveA)} {row.a.symbol}</strong> +{" "}
-              <strong className="text-foreground">{fmtAmount(row.reserveB ?? 0)} {row.b.symbol}</strong>
-            </p>
+            <>
+              <p className="mt-3 text-sm text-muted-foreground">
+                Reservas: <strong className="text-foreground">{fmtAmount(row.reserveA)} {row.a.symbol}</strong>
+                {row.reserveAUsd != null ? <> (≈ {fmtUsd(row.reserveAUsd)})</> : null} +{" "}
+                <strong className="text-foreground">{fmtAmount(row.reserveB ?? 0)} {row.b.symbol}</strong>
+                {row.reserveBUsd != null ? <> (≈ {fmtUsd(row.reserveBUsd)})</> : null}
+              </p>
+              {(row.priceA != null || row.priceB != null) && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {row.priceA != null ? <>1 {row.a.symbol} ≈ {fmtUsd(row.priceA)}</> : null}
+                  {row.priceA != null && row.priceB != null ? " · " : null}
+                  {row.priceB != null ? <>1 {row.b.symbol} ≈ {fmtUsd(row.priceB)}</> : null}
+                </p>
+              )}
+            </>
           ) : (
             <p className="mt-3 text-sm text-muted-foreground">
               {row.exists ? "Lendo reservas on-chain…" : "Pool ainda não criada — quem adicionar liquidez primeiro cria o par e define o preço inicial."}
