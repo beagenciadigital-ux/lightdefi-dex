@@ -45,7 +45,19 @@ export function ConnectButton() {
               <Wallet size={16} className="text-primary" /> {c.name}
             </button>
           ))}
-          <p className="px-3 py-2 text-xs text-muted-foreground">MetaMask, Trust Wallet e carteiras injetadas. Rede: BNB Chain.</p>
+          {typeof window !== "undefined" && !(window as unknown as { ethereum?: unknown }).ethereum && (
+            <>
+              <a href={`https://metamask.app.link/dapp/${window.location.host}${window.location.pathname}`}
+                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium hover:bg-muted">
+                <Wallet size={16} className="text-primary" /> Abrir na MetaMask (celular)
+              </a>
+              <a href={`https://link.trustwallet.com/open_url?coin_id=20000714&url=${encodeURIComponent(window.location.href)}`}
+                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium hover:bg-muted">
+                <Wallet size={16} className="text-primary" /> Abrir na Trust Wallet (celular)
+              </a>
+            </>
+          )}
+          <p className="px-3 py-2 text-xs text-muted-foreground">No celular, abra pelo app da carteira. Rede: BNB Chain.</p>
         </div>
       )}
     </div>
