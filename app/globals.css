@@ -101,6 +101,92 @@
   }
 }
 
+/*
+ * Animação dos painéis Radix/shadcn (dialog, popover, dropdown,
+ * tooltip): entrada/saída por data-state. O Radix segura o painel
+ * montado até a animação de saída terminar.
+ */
+@keyframes ld-fade-in {
+  from { opacity: 0; }
+}
+@keyframes ld-fade-out {
+  to { opacity: 0; }
+}
+@keyframes ld-sheet-in {
+  from { opacity: 0; transform: translateY(56px); }
+}
+@keyframes ld-sheet-out {
+  to { opacity: 0; transform: translateY(56px); }
+}
+@keyframes ld-dialog-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+}
+@keyframes ld-dialog-out {
+  to { opacity: 0; transform: translateY(10px) scale(0.96); }
+}
+@keyframes ld-pop-in {
+  from { opacity: 0; transform: scale(0.94) translateY(-4px); }
+}
+@keyframes ld-pop-out {
+  to { opacity: 0; transform: scale(0.94) translateY(-4px); }
+}
+@keyframes ld-shake {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(2px); }
+  30%, 50%, 70% { transform: translateX(-4px); }
+  40%, 60% { transform: translateX(4px); }
+}
+@keyframes ld-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+[data-slot="dialog-overlay"][data-state="open"] {
+  animation: ld-fade-in 0.2s ease-out;
+}
+[data-slot="dialog-overlay"][data-state="closed"] {
+  animation: ld-fade-out 0.18s ease-in;
+}
+/* Celular: bottom sheet sobe de baixo. */
+[data-slot="dialog-content"][data-state="open"] {
+  animation: ld-sheet-in 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-slot="dialog-content"][data-state="closed"] {
+  animation: ld-sheet-out 0.2s ease-in;
+}
+/* Desktop: diálogo central entra com zoom suave (o translate de
+   centralização do Tailwind v4 compõe com o transform da animação). */
+@media (min-width: 40rem) {
+  [data-slot="dialog-content"][data-state="open"] {
+    animation: ld-dialog-in 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  [data-slot="dialog-content"][data-state="closed"] {
+    animation: ld-dialog-out 0.16s ease-in;
+  }
+}
+[data-slot="popover-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="tooltip-content"] {
+  transform-origin: var(
+    --radix-popover-content-transform-origin,
+    var(
+      --radix-dropdown-menu-content-transform-origin,
+      var(--radix-tooltip-content-transform-origin, center)
+    )
+  );
+}
+[data-slot="popover-content"][data-state="open"],
+[data-slot="dropdown-menu-content"][data-state="open"],
+[data-slot="tooltip-content"][data-state="delayed-open"],
+[data-slot="tooltip-content"][data-state="instant-open"] {
+  animation: ld-pop-in 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-slot="popover-content"][data-state="closed"],
+[data-slot="dropdown-menu-content"][data-state="closed"],
+[data-slot="tooltip-content"][data-state="closed"] {
+  animation: ld-pop-out 0.12s ease-in;
+}
+
 /* Respeita quem prefere menos movimento. */
 @media (prefers-reduced-motion: reduce) {
   *,

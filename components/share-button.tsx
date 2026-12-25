@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Share2 } from "lucide-react";
+import { Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { AnimatedCheck, CtaLabel } from "./motion";
 
 /**
  * Compartilha A PÁGINA VISITADA: título e URL são lidos no clique
@@ -105,8 +106,18 @@ export function ShareButton({ className }: { className?: string }) {
       aria-live="polite"
       className={cn("min-h-11", className)}
     >
-      {copied ? <Check aria-hidden /> : <Share2 aria-hidden />}
-      {copied ? "Link copiado" : "Compartilhar"}
+      <CtaLabel stateKey={copied ? "copied" : "share"}>
+        {copied ? (
+          <>
+            <AnimatedCheck size={18} className="text-green-700 dark:text-green-400" />
+            Link copiado
+          </>
+        ) : (
+          <>
+            <Share2 aria-hidden /> Compartilhar
+          </>
+        )}
+      </CtaLabel>
     </Button>
   );
 }

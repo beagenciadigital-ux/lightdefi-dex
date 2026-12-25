@@ -70,7 +70,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <footer className="border-t border-border py-8 pb-[max(2rem,env(safe-area-inset-bottom))]">
             <div className="mx-auto flex max-w-5xl flex-col items-center px-4 text-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo-light.png" alt="" className="mb-3 h-10 w-10 rounded-full" />
+              <img src="/logo-light.png" alt="" className="mb-3 h-10 w-10 rounded-full transition-transform duration-300 hover:rotate-[20deg] hover:scale-110" />
               <p className="max-w-xl text-sm text-muted-foreground">
                 LightDex — a DEX do Light DeFi: energia solar fotovoltaica +
                 finanças descentralizadas.
@@ -85,7 +85,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                     href={link.href}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-primary transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-primary transition-[color,background-color,translate,scale] duration-200 hover:-translate-y-px hover:bg-accent hover:text-accent-foreground active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   >
                     {link.label}
                     <ExternalLink size={14} aria-hidden />

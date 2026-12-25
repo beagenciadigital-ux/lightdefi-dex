@@ -14,6 +14,8 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
+import { motion } from "framer-motion";
+import { AnimatedNumber, fadeUp, staggerContainer } from "./motion";
 
 const bySymbol = (s: string) => TOKENS.find((t) => t.symbol === s)!;
 const FEATURED: [Token, Token][] = [
@@ -78,6 +80,7 @@ export function PoolsList() {
 
   if ((pairsError && !pairAddresses) || allReadsFailed) {
     return (
+      <div className="motion-safe:animate-[ld-fade-in_0.3s_ease-out,ld-shake_0.45s_ease-out_0.12s_both]">
       <Alert variant="destructive">
         <AlertTriangle aria-hidden className="mt-0.5" />
         <span className="flex-1">
@@ -88,16 +91,41 @@ export function PoolsList() {
           <RefreshCw aria-hidden /> Tentar de novo
         </Button>
       </Alert>
+      </div>
     );
   }
 
   return (
-    <div className="space-y-3">
+    <motion.div
+      className="space-y-3"
+      variants={staggerContainer}
+      initial="hidden"
+      whileInView="show"
+      viewport={{ once: true, margin: "-40px" }}
+    >
       {rows.map((row, i) => (
-        <Card key={i} className={cn("gap-0 p-4 sm:p-5", i === 0 && "border-primary ring-1 ring-primary/40")}>
+        <motion.div
+          key={i}
+          variants={fadeUp}
+          whileHover={{ y: -4 }}
+          whileTap={{ scale: 0.995 }}
+          transition={{ type: "spring", stiffness: 350, damping: 26 }}
+        >
+        <Card className={cn("gap-0 p-4 transition-shadow duration-300 hover:shadow-xl sm:p-5", i === 0 && "border-primary ring-1 ring-primary/40")}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
-              <span className="flex -space-x-2"><TokenIcon token={row.a} size={36} /><TokenIcon token={row.b} size={36} /></span>
+              <span className="flex -space-x-2">
+                {[row.a, row.b].map((t, j) => (
+                  <motion.span
+                    key={j}
+                    className="inline-flex rounded-full"
+                    whileHover={{ scale: 1.15, rotate: j === 0 ? -8 : 8, zIndex: 1 }}
+                    transition={{ type: "spring", stiffness: 400, damping: 18 }}
+                  >
+                    <TokenIcon token={t} size={36} />
+                  </motion.span>
+                ))}
+              </span>
               <div className="min-w-0">
                 <h2 className="flex flex-wrap items-center gap-2 font-extrabold">
                   {row.a.symbol} / {row.b.symbol}
@@ -112,7 +140,9 @@ export function PoolsList() {
                 <Skeleton className="ml-auto h-7 w-24" />
               ) : (
                 <p className="text-lg font-extrabold">
-                  {row.exists && "tvl" in row ? fmtUsd(row.tvl ?? null) : "—"}
+                  {row.exists && "tvl" in row ? (
+                    <AnimatedNumber value={row.tvl ?? null} format={fmtUsd} />
+                  ) : "—"}
                 </p>
               )}
             </div>
@@ -133,16 +163,16 @@ export function PoolsList() {
           ) : row.exists && "reserveA" in row && row.reserveA != null ? (
             <>
               <p className="mt-3 text-sm break-words text-muted-foreground">
-                Reservas: <strong className="text-foreground">{fmtAmount(row.reserveA)} {row.a.symbol}</strong>
-                {row.reserveAUsd != null ? <> (≈ {fmtUsd(row.reserveAUsd)})</> : null} +{" "}
-                <strong className="text-foreground">{fmtAmount(row.reserveB ?? 0)} {row.b.symbol}</strong>
-                {row.reserveBUsd != null ? <> (≈ {fmtUsd(row.reserveBUsd)})</> : null}
+                Reservas: <strong className="text-foreground"><AnimatedNumber value={row.reserveA} format={fmtAmount} /> {row.a.symbol}</strong>
+                {row.reserveAUsd != null ? <> (≈ <AnimatedNumber value={row.reserveAUsd} format={fmtUsd} />)</> : null} +{" "}
+                <strong className="text-foreground"><AnimatedNumber value={row.reserveB ?? 0} format={fmtAmount} /> {row.b.symbol}</strong>
+                {row.reserveBUsd != null ? <> (≈ <AnimatedNumber value={row.reserveBUsd} format={fmtUsd} />)</> : null}
               </p>
               {(row.priceA != null || row.priceB != null) && (
                 <p className="mt-1 text-sm break-words text-muted-foreground">
-                  {row.priceA != null ? <>1 {row.a.symbol} ≈ {fmtUsd(row.priceA)}</> : null}
+                  {row.priceA != null ? <>1 {row.a.symbol} ≈ <AnimatedNumber value={row.priceA} format={fmtUsd} /></> : null}
                   {row.priceA != null && row.priceB != null ? " · " : null}
-                  {row.priceB != null ? <>1 {row.b.symbol} ≈ {fmtUsd(row.priceB)}</> : null}
+                  {row.priceB != null ? <>1 {row.b.symbol} ≈ <AnimatedNumber value={row.priceB} format={fmtUsd} /></> : null}
                 </p>
               )}
             </>
@@ -169,10 +199,14 @@ export function PoolsList() {
             )}
           </div>
         </Card>
+        </motion.div>
       ))}
-      <p className="pt-2 text-center text-xs text-muted-foreground">
+      <motion.p
+        variants={fadeUp}
+        className="pt-2 text-center text-xs text-muted-foreground"
+      >
         TVL lido das reservas on-chain + preço USD público. APR depende do volume de trocas e não é exibido pra não inventar número.
-      </p>
-    </div>
+      </motion.p>
+    </motion.div>
   );
 }

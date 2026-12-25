@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { ExternalLink, Loader2, Plus, CheckCircle2, AlertTriangle } from "lucide-react";
+import { ExternalLink, Loader2, Plus } from "lucide-react";
 import { formatUnits, parseUnits, zeroAddress, type Address } from "viem";
 import {
   useAccount, useBalance, useReadContract, useWriteContract, useWaitForTransactionReceipt,
@@ -16,10 +16,13 @@ import { TokenSelect } from "./token-select";
 import { ConnectButton } from "./connect-button";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Alert } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  AnimatedDots, AnimatedExpand, AnimatedNumber, CtaLabel, TxStatus,
+} from "./motion";
 
 const bySymbol = (s: string | null, fallback: string) =>
   TOKENS.find((t) => t.symbol === s) ?? TOKENS.find((t) => t.symbol === fallback)!;
@@ -50,6 +53,10 @@ export function LiquidityCard() {
   const [amountB, setAmountB] = useState("");
   const [removePct, setRemovePct] = useState(100);
   const [status, setStatus] = useState<Status>(null);
+  // Rótulo da transação em andamento pro feedback animado do botão
+  // (confirmando na carteira → confirmando na rede → sucesso).
+  const [pendingLabel, setPendingLabel] = useState<string | null>(null);
+  const [txLabel, setTxLabel] = useState<string | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -137,8 +144,9 @@ export function LiquidityCard() {
   const { isLoading: confirming, isSuccess: confirmed } = useWaitForTransactionReceipt({ hash: txHash });
   useEffect(() => {
     if (confirmed) {
-      setStatus({ kind: "success", message: "Transação confirmada na BNB Chain." });
-      toast.success("Transação confirmada na BNB Chain.");
+      const message = `${txLabel ?? "Transação"} confirmada na BNB Chain.`;
+      setStatus({ kind: "success", message });
+      toast.success(message);
       refetchLp(); allowanceA.refetch(); allowanceB.refetch(); lpAllowance.refetch();
       balanceA.refetch(); balanceB.refetch();
     }
@@ -150,6 +158,8 @@ export function LiquidityCard() {
 
   async function run(fn: () => Promise<`0x${string}`>, label: string, action: string) {
     setStatus(null);
+    setPendingLabel(label);
+    setTxLabel(label);
     try {
       const hash = await fn();
       setTxHash(hash);
@@ -158,13 +168,35 @@ export function LiquidityCard() {
       const message = friendlyTxError(e, action);
       setStatus({ kind: "error", message });
       toast.error(message);
+    } finally {
+      setPendingLabel(null);
     }
   }
+
+  const busyLabel = writing
+    ? `${pendingLabel ?? "Transação"} — confirme na carteira`
+    : `Confirmando ${(txLabel ?? "transação").toLowerCase()}`;
+
 
   const needApproveA = tokenA.address !== "native" && rawA > 0n &&
     (allowanceA.data == null || (allowanceA.data as bigint) < rawA);
   const needApproveB = tokenB.address !== "native" && rawB > 0n &&
     (allowanceB.data == null || (allowanceB.data as bigint) < rawB);
+
+  // Chave do estado do botão principal: cada troca desliza o rótulo.
+  const ctaKey = writing
+    ? `writing-${pendingLabel ?? "tx"}`
+    : confirming
+      ? `confirming-${txLabel ?? "tx"}`
+      : insufficientA || insufficientB
+        ? "insufficient"
+        : needApproveA
+          ? `approve-${tokenA.symbol}`
+          : needApproveB
+            ? `approve-${tokenB.symbol}`
+            : rawA === 0n || rawB === 0n
+              ? "empty"
+              : "add";
 
   async function handleAdd() {
     if (!address) return;
@@ -215,7 +247,13 @@ export function LiquidityCard() {
     balanceUsd: number | null, insufficient: boolean,
     onType?: (v: string) => void
   ) => (
-    <div className="rounded-2xl bg-muted p-4 ring-ring transition-shadow focus-within:ring-2">
+    <motion.div
+      initial={{ opacity: 0, y: 14 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{ type: "spring", stiffness: 280, damping: 26 }}
+      className="rounded-2xl bg-muted p-4 ring-ring transition-shadow hover:ring-1 focus-within:ring-2"
+    >
       <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3 text-sm text-muted-foreground">
         <label htmlFor={id} className="font-medium">{label}</label>
         {isConnected && balance.formatted != null && (
@@ -230,8 +268,8 @@ export function LiquidityCard() {
               onType?.(max);
             }}
           >
-            Saldo: {fmtAmount(balance.formatted)} {token.symbol}
-            {balanceUsd != null ? ` (≈ ${fmtUsd(balanceUsd)})` : ""} · MAX
+            Saldo: <AnimatedNumber value={balance.formatted} format={fmtAmount} /> {token.symbol}
+            {balanceUsd != null ? <> (≈ <AnimatedNumber value={balanceUsd} format={fmtUsd} />)</> : ""} · MAX
           </button>
         )}
       </div>
@@ -254,16 +292,23 @@ export function LiquidityCard() {
         />
         <TokenSelect value={token} exclude={exclude} onChange={setToken} />
       </div>
-      <p className="mt-1 min-h-5 text-sm text-muted-foreground" aria-live="polite">
+      <p className="mt-1 min-h-5 text-sm text-muted-foreground">
         {insufficient
           ? <span className="font-semibold text-red-700 dark:text-red-400">Saldo insuficiente de {token.symbol}.</span>
-          : usd != null ? `≈ ${fmtUsd(usd)}` : " "}
+          : usd != null ? <>≈ <AnimatedNumber value={usd} format={fmtUsd} /></> : "\u00a0"}
       </p>
-    </div>
+    </motion.div>
   );
 
   return (
-    <Card className="w-full max-w-md gap-0 p-4 shadow-xl sm:p-5">
+    <motion.div
+      className="w-full max-w-md"
+      initial={{ opacity: 0, y: 24, scale: 0.98 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{ type: "spring", stiffness: 260, damping: 26, delay: 0.1 }}
+    >
+    <Card className="w-full gap-0 p-4 shadow-xl transition-shadow duration-300 hover:shadow-2xl sm:p-5">
       <h2 className="mb-1 text-xl font-extrabold">Liquidez</h2>
       {pairLoading ? (
         <div className="mb-4 space-y-2" role="status" aria-label="Lendo a pool na BNB Chain">
@@ -273,9 +318,9 @@ export function LiquidityCard() {
       ) : (
         <p className="mb-4 text-sm break-words text-muted-foreground">
           {pairAddress
-            ? <>Pool {tokenA.symbol}/{tokenB.symbol} ativa{ratio ? <> · 1 {tokenA.symbol} ≈ {fmtAmount(ratio)} {tokenB.symbol}</> : null}
-                {unitAUsd != null ? <> · 1 {tokenA.symbol} ≈ {fmtUsd(unitAUsd)}</> : null}
-                {tvlUsd != null ? <> · liquidez total ≈ {fmtUsd(tvlUsd)}</> : null}.
+            ? <>Pool {tokenA.symbol}/{tokenB.symbol} ativa{ratio ? <> · 1 {tokenA.symbol} ≈ <AnimatedNumber value={ratio} format={fmtAmount} /> {tokenB.symbol}</> : null}
+                {unitAUsd != null ? <> · 1 {tokenA.symbol} ≈ <AnimatedNumber value={unitAUsd} format={fmtUsd} /></> : null}
+                {tvlUsd != null ? <> · liquidez total ≈ <AnimatedNumber value={tvlUsd} format={fmtUsd} /></> : null}.
                 Você recebe tokens LP e ganha parte da taxa de 0,25% das trocas.</>
             : <>Pool {tokenA.symbol}/{tokenB.symbol} ainda não existe — adicionar liquidez cria o par e define o preço inicial.</>}
         </p>
@@ -285,101 +330,181 @@ export function LiquidityCard() {
           amountAUsd, balanceA, balanceAUsd, insufficientA,
           (v) => { if (ratio && Number(v) > 0) setAmountB(plainAmountString(Number(v) * ratio, tokenB.decimals)); })}
         <div className="flex justify-center text-primary" aria-hidden>
-          <Plus size={20} strokeWidth={2.5} />
+          <motion.span
+            className="inline-flex"
+            animate={
+              rawA > 0n && rawB > 0n
+                ? { scale: [1, 1.3, 1], rotate: [0, 90, 180] }
+                : { scale: 1, rotate: 0 }
+            }
+            transition={
+              rawA > 0n && rawB > 0n
+                ? { duration: 1.6, repeat: Infinity, ease: "easeInOut" }
+                : { duration: 0.25 }
+            }
+          >
+            <Plus size={20} strokeWidth={2.5} />
+          </motion.span>
         </div>
         {inputRow("liquidity-amount-b", "Token B", amountB, setAmountB, tokenB, setTokenB, tokenA,
           amountBUsd, balanceB, balanceBUsd, insufficientB,
           (v) => { if (ratio && Number(v) > 0) setAmountA(plainAmountString(Number(v) / ratio, tokenA.decimals)); })}
-        {totalUsd != null && (
-          <p className="text-center text-sm text-muted-foreground" aria-live="polite">
-            Total que você vai depositar: <strong className="text-foreground">≈ {fmtUsd(totalUsd)}</strong>
+        <AnimatedExpand show={totalUsd != null}>
+          <p className="pt-1 text-center text-sm text-muted-foreground">
+            Total que você vai depositar:{" "}
+            <strong className="text-foreground">
+              ≈ <AnimatedNumber value={totalUsd ?? 0} format={fmtUsd} />
+            </strong>
           </p>
-        )}
+        </AnimatedExpand>
       </div>
 
       <div className="mt-4 space-y-2">
-        {!isConnected ? (
-          <ConnectButton block />
-        ) : insufficientA || insufficientB ? (
-          <Button disabled variant="secondary" size="lg" className="w-full">
-            Saldo insuficiente de {insufficientA ? tokenA.symbol : tokenB.symbol}
-          </Button>
-        ) : needApproveA ? (
-          <Button disabled={busy} size="lg" className="w-full font-extrabold" onClick={() => tokenA.address !== "native" && run(() =>
-            writeContractAsync({ address: tokenA.address as Address, abi: erc20Abi, functionName: "approve", args: [ROUTER_V2, rawA] }),
-            "Aprovação", "a aprovação")}>
-            {busy && <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden />} Aprovar {tokenA.symbol}</Button>
-        ) : needApproveB ? (
-          <Button disabled={busy} size="lg" className="w-full font-extrabold" onClick={() => tokenB.address !== "native" && run(() =>
-            writeContractAsync({ address: tokenB.address as Address, abi: erc20Abi, functionName: "approve", args: [ROUTER_V2, rawB] }),
-            "Aprovação", "a aprovação")}>
-            {busy && <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden />} Aprovar {tokenB.symbol}</Button>
-        ) : (
-          <Button disabled={busy || rawA === 0n || rawB === 0n} onClick={handleAdd} size="lg" className="w-full font-extrabold">
-            {busy && <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden />}
-            {rawA === 0n || rawB === 0n ? "Digite os dois valores" : "Adicionar liquidez"}
-          </Button>
-        )}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={isConnected ? "action" : "connect"}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.18 }}
+          >
+            {!isConnected ? (
+              <ConnectButton block />
+            ) : insufficientA || insufficientB ? (
+              <Button disabled variant="secondary" size="lg" className="w-full">
+                <CtaLabel stateKey={ctaKey}>
+                  Saldo insuficiente de {insufficientA ? tokenA.symbol : tokenB.symbol}
+                </CtaLabel>
+              </Button>
+            ) : needApproveA ? (
+              <Button disabled={busy} size="lg" className={`w-full font-extrabold ${busy ? "disabled:opacity-90" : ""}`} onClick={() => tokenA.address !== "native" && run(() =>
+                writeContractAsync({ address: tokenA.address as Address, abi: erc20Abi, functionName: "approve", args: [ROUTER_V2, rawA] }),
+                "Aprovação", "a aprovação")}>
+                <CtaLabel stateKey={ctaKey}>
+                  {busy ? (
+                    <>
+                      <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden />
+                      {busyLabel}
+                      {confirming && <AnimatedDots />}
+                    </>
+                  ) : (
+                    <>Aprovar {tokenA.symbol}</>
+                  )}
+                </CtaLabel>
+              </Button>
+            ) : needApproveB ? (
+              <Button disabled={busy} size="lg" className={`w-full font-extrabold ${busy ? "disabled:opacity-90" : ""}`} onClick={() => tokenB.address !== "native" && run(() =>
+                writeContractAsync({ address: tokenB.address as Address, abi: erc20Abi, functionName: "approve", args: [ROUTER_V2, rawB] }),
+                "Aprovação", "a aprovação")}>
+                <CtaLabel stateKey={ctaKey}>
+                  {busy ? (
+                    <>
+                      <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden />
+                      {busyLabel}
+                      {confirming && <AnimatedDots />}
+                    </>
+                  ) : (
+                    <>Aprovar {tokenB.symbol}</>
+                  )}
+                </CtaLabel>
+              </Button>
+            ) : (
+              <Button disabled={busy || rawA === 0n || rawB === 0n} onClick={handleAdd} size="lg" className={`w-full font-extrabold ${busy ? "disabled:opacity-90" : ""}`}>
+                <CtaLabel stateKey={ctaKey}>
+                  {busy ? (
+                    <>
+                      <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden />
+                      {busyLabel}
+                      {confirming && <AnimatedDots />}
+                    </>
+                  ) : rawA === 0n || rawB === 0n ? (
+                    "Digite os dois valores"
+                  ) : (
+                    "Adicionar liquidez"
+                  )}
+                </CtaLabel>
+              </Button>
+            )}
+          </motion.div>
+        </AnimatePresence>
       </div>
 
-      {isConnected && lpBalance != null && (lpBalance as bigint) > 0n && (
-        <>
-          <Separator className="mt-5" />
-          <div className="mt-5 rounded-2xl border border-border p-4">
-            <h3 className="font-bold">Sua posição</h3>
-            <p className="mt-1 text-sm break-words text-muted-foreground">
-              {fmtAmount(Number(formatUnits(lpBalance as bigint, 18)))} LP
-              {sharePct != null ? <> · {fmtPct(sharePct, 4)} da pool</> : null}
-              {positionUsd != null ? <> · vale ≈ <strong className="text-foreground">{fmtUsd(positionUsd)}</strong></> : null}
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Percentual da liquidez pra remover">
-              {[25, 50, 75, 100].map((v) => (
-                <Button
-                  key={v}
-                  size="sm"
-                  variant={removePct === v ? "default" : "secondary"}
-                  aria-pressed={removePct === v}
-                  onClick={() => setRemovePct(v)}
-                >
-                  {v}%
-                </Button>
-              ))}
-            </div>
-            {needApproveLp ? (
-              <Button disabled={busy} variant="outline" size="lg" className="mt-3 w-full border-primary font-extrabold text-primary" onClick={() => pairAddress && run(() =>
-                writeContractAsync({ address: pairAddress, abi: pairAbi, functionName: "approve", args: [ROUTER_V2, lpToRemove] }),
-                "Aprovação LP", "a aprovação do LP")}>
-                {busy && <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden />} Aprovar LP</Button>
-            ) : (
-              <Button disabled={busy || lpToRemove === 0n} onClick={handleRemove} variant="outline" size="lg" className="mt-3 w-full border-primary font-extrabold text-primary">
-                {busy && <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden />} Remover {removePct}% da liquidez</Button>
-            )}
+      <AnimatedExpand show={isConnected && lpBalance != null && (lpBalance as bigint) > 0n}>
+        <Separator className="mt-5" />
+        <div className="mt-5 rounded-2xl border border-border p-4">
+          <h3 className="font-bold">Sua posição</h3>
+          <p className="mt-1 text-sm break-words text-muted-foreground">
+            <AnimatedNumber
+              value={lpBalance != null ? Number(formatUnits(lpBalance as bigint, 18)) : 0}
+              format={fmtAmount}
+            /> LP
+            {sharePct != null ? <> · <AnimatedNumber value={sharePct} format={(v) => fmtPct(v, 4)} /> da pool</> : null}
+            {positionUsd != null ? <> · vale ≈ <strong className="text-foreground"><AnimatedNumber value={positionUsd} format={fmtUsd} /></strong></> : null}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Percentual da liquidez pra remover">
+            {[25, 50, 75, 100].map((v) => (
+              <Button
+                key={v}
+                size="sm"
+                variant={removePct === v ? "default" : "secondary"}
+                aria-pressed={removePct === v}
+                onClick={() => setRemovePct(v)}
+              >
+                {v}%
+              </Button>
+            ))}
           </div>
-        </>
-      )}
-
-      {status && (
-        <Alert variant={status.kind === "error" ? "destructive" : "default"} className="mt-3">
-          {status.kind === "success" && (
-            <CheckCircle2 aria-hidden className="mt-0.5 text-green-700 dark:text-green-400" />
+          {needApproveLp ? (
+            <Button disabled={busy} variant="outline" size="lg" className={`mt-3 w-full border-primary font-extrabold text-primary ${busy ? "disabled:opacity-90" : ""}`} onClick={() => pairAddress && run(() =>
+              writeContractAsync({ address: pairAddress, abi: pairAbi, functionName: "approve", args: [ROUTER_V2, lpToRemove] }),
+              "Aprovação LP", "a aprovação do LP")}>
+              <CtaLabel stateKey={busy ? ctaKey : "approve-lp"}>
+                {busy ? (
+                  <>
+                    <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden />
+                    {busyLabel}
+                    {confirming && <AnimatedDots />}
+                  </>
+                ) : (
+                  "Aprovar LP"
+                )}
+              </CtaLabel>
+            </Button>
+          ) : (
+            <Button disabled={busy || lpToRemove === 0n} onClick={handleRemove} variant="outline" size="lg" className={`mt-3 w-full border-primary font-extrabold text-primary ${busy ? "disabled:opacity-90" : ""}`}>
+              <CtaLabel stateKey={busy ? ctaKey : `remove-${removePct}`}>
+                {busy ? (
+                  <>
+                    <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden />
+                    {busyLabel}
+                    {confirming && <AnimatedDots />}
+                  </>
+                ) : (
+                  <>Remover {removePct}% da liquidez</>
+                )}
+              </CtaLabel>
+            </Button>
           )}
-          {status.kind === "error" && <AlertTriangle aria-hidden className="mt-0.5" />}
-          <span>{status.message}</span>
-        </Alert>
-      )}
+        </div>
+      </AnimatedExpand>
+
+      <TxStatus status={status} />
       {txHash && (
-        <a
+        <motion.a
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
           href={`https://bscscan.com/tx/${txHash}`}
           target="_blank"
           rel="noreferrer"
           className="mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-primary transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           Ver transação no BscScan <ExternalLink size={14} aria-hidden />
-        </a>
+        </motion.a>
       )}
       <p className="mt-3 text-xs text-muted-foreground">
         Liquidez pode sofrer perda impermanente se os preços se moverem. Nada aqui é promessa de retorno.
       </p>
     </Card>
+    </motion.div>
   );
 }

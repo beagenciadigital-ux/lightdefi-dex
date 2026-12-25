@@ -14,6 +14,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
+import { motion } from "framer-motion";
+import { AnimatedNumber, fadeUp, staggerContainer } from "./motion";
 
 /** Letra do ícone com contraste >= 4,5:1 sobre a cor do token. */
 function letterColor(hex: string): string {
@@ -46,6 +48,21 @@ export function TokenIcon({ token, size = 24 }: { token: Token; size?: number })
     >
       {token.symbol.slice(0, 2)}
     </span>
+  );
+}
+
+/** Ícone + símbolo com pop de mola quando o token muda (inclusive no flip). */
+function TokenPop({ token }: { token: Token }) {
+  return (
+    <motion.span
+      key={token.symbol + String(token.address)}
+      className="inline-flex items-center gap-2"
+      initial={{ scale: 0.6, opacity: 0, y: 4 }}
+      animate={{ scale: 1, opacity: 1, y: 0 }}
+      transition={{ type: "spring", stiffness: 450, damping: 22 }}
+    >
+      <TokenIcon token={token} /> {token.symbol}
+    </motion.span>
   );
 }
 
@@ -90,8 +107,11 @@ export function TokenSelect({ value, onChange, exclude }: {
           className="shrink-0 py-1.5 pr-2.5 pl-1.5"
           aria-label={`Selecionar token, atual ${value.symbol}`}
         >
-          <TokenIcon token={value} /> {value.symbol}
-          <ChevronDown aria-hidden className="text-muted-foreground" />
+          <TokenPop token={value} />
+          <ChevronDown
+            aria-hidden
+            className={`text-muted-foreground transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+          />
         </Button>
       </DialogTrigger>
       <DialogContent>
@@ -115,16 +135,26 @@ export function TokenSelect({ value, onChange, exclude }: {
             className="pl-10"
           />
         </div>
-        <div className="space-y-1" role="listbox" aria-label="Tokens disponíveis">
+        <motion.div
+          className="space-y-1"
+          role="listbox"
+          aria-label="Tokens disponíveis"
+          variants={staggerContainer}
+          initial="hidden"
+          animate="show"
+        >
           {filtered.map((t) => {
             const selected = t.symbol === value.symbol && t.address === value.address;
             return (
-              <button
+              <motion.button
                 key={t.symbol + t.address}
                 type="button"
                 role="option"
                 aria-selected={selected}
                 onClick={() => pick(t)}
+                variants={fadeUp}
+                whileHover={{ x: 4 }}
+                whileTap={{ scale: 0.98 }}
                 className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <TokenIcon token={t} size={36} />
@@ -138,12 +168,12 @@ export function TokenSelect({ value, onChange, exclude }: {
                 </span>
                 {prices[t.symbol] != null ? (
                   <span className="shrink-0 text-sm font-semibold whitespace-nowrap text-muted-foreground">
-                    ≈ {fmtUsd(prices[t.symbol])}
+                    ≈ <AnimatedNumber value={prices[t.symbol]} format={fmtUsd} />
                   </span>
                 ) : (
                   <Skeleton className="h-5 w-16 shrink-0" />
                 )}
-              </button>
+              </motion.button>
             );
           })}
           {importing && (
@@ -153,9 +183,13 @@ export function TokenSelect({ value, onChange, exclude }: {
             </p>
           )}
           {importedToken && (
-            <button
+            <motion.button
               type="button"
               onClick={() => pick(importedToken)}
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              whileHover={{ x: 4 }}
+              whileTap={{ scale: 0.98 }}
               className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-primary px-3 py-2.5 text-left transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               <TokenIcon token={importedToken} size={36} />
@@ -165,7 +199,7 @@ export function TokenSelect({ value, onChange, exclude }: {
                   {importedToken.name} · {shortAddress(importAddress!)} · tocar pra importar
                 </span>
               </span>
-            </button>
+            </motion.button>
           )}
           {importFailed && (
             <p className="px-3 py-3 text-sm text-muted-foreground" role="alert">
@@ -178,7 +212,7 @@ export function TokenSelect({ value, onChange, exclude }: {
               Nenhum token encontrado. Cole o endereço do contrato (BEP-20) pra importar.
             </p>
           )}
-        </div>
+        </motion.div>
       </DialogContent>
     </Dialog>
   );

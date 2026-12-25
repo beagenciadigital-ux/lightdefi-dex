@@ -6,6 +6,8 @@ import { Wallet, LogOut, AlertTriangle, Loader2, QrCode, Compass } from "lucide-
 import { toast } from "sonner";
 import { shortAddress } from "@/lib/format";
 import { Button } from "@/components/ui/button";
+import { motion } from "framer-motion";
+import { AnimatedDots, CtaLabel } from "./motion";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger,
@@ -94,18 +96,21 @@ export function ConnectButton({ block = false }: { block?: boolean }) {
           className={block ? "w-full" : undefined}
           onClick={() => switchChain({ chainId: bsc.id })}
         >
-          <AlertTriangle /> Trocar pra BNB Chain
+          <AlertTriangle className="motion-safe:animate-pulse" /> Trocar pra BNB Chain
         </Button>
       );
     }
     return (
       <div className={`flex items-center gap-2 ${block ? "w-full justify-center" : ""}`}>
-        <span
+        <motion.span
           title={address}
+          initial={{ scale: 0.8, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 400, damping: 22 }}
           className="flex min-h-11 items-center rounded-full border border-input bg-card px-4 py-2 text-sm font-semibold"
         >
           {shortAddress(address)}
-        </span>
+        </motion.span>
         <Button variant="outline" size="icon" aria-label="Desconectar carteira" onClick={() => disconnect()}>
           <LogOut />
         </Button>
@@ -124,21 +129,26 @@ export function ConnectButton({ block = false }: { block?: boolean }) {
   // Carteira anunciada via EIP-6963 também conta como injetada.
   const hasInjected = injected.detected || namedInjected.length > 0;
 
-  const label = isPending ? (
-    <>
-      <Loader2 className="animate-spin motion-reduce:animate-none" /> Conectando…
-    </>
-  ) : (
-    <>
-      <Wallet />
-      {block ? (
-        "Conectar carteira"
+  const label = (
+    <CtaLabel stateKey={isPending ? "connecting" : "connect"}>
+      {isPending ? (
+        <>
+          <Loader2 className="animate-spin motion-reduce:animate-none" />
+          Conectando<AnimatedDots />
+        </>
       ) : (
         <>
-          Conectar<span className="hidden min-[420px]:inline">carteira</span>
+          <Wallet />
+          {block ? (
+            "Conectar carteira"
+          ) : (
+            <>
+              Conectar<span className="hidden min-[420px]:inline">carteira</span>
+            </>
+          )}
         </>
       )}
-    </>
+    </CtaLabel>
   );
 
   // Dentro do navegador da carteira (Trust/MetaMask/Phantom): conectar

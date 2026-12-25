@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PoolsList } from "@/components/pools-list";
 import { ShareButton } from "@/components/share-button";
 import { pageMetadata } from "@/lib/page-metadata";
+import { Reveal } from "@/components/motion";
 
 export const metadata: Metadata = pageMetadata({
   title: "Pools de liquidez | LightDex",
@@ -13,7 +14,7 @@ export const metadata: Metadata = pageMetadata({
 export default function PoolsPage() {
   return (
     <div className="mx-auto max-w-3xl py-10">
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+      <Reveal className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-3xl font-extrabold tracking-tight">Pools de liquidez</h1>
           <p className="mt-2 text-muted-foreground">
@@ -21,7 +22,7 @@ export default function PoolsPage() {
           </p>
         </div>
         <ShareButton className="shrink-0" />
-      </div>
+      </Reveal>
       <PoolsList />
     </div>
   );
