@@ -1,0 +1,49 @@
+# LightDeFi DEX
+
+DEX do projeto **Light DeFi (LIGHT)** na BNB Chain — energia solar fotovoltaica + DeFi.
+O token LIGHT (BEP-20, `0x842668E2B9A73240aBF6532DEdC89c9c3e050C98`, 9 decimais) financia
+usinas solares no Brasil e no mundo; esta DEX é a casa de troca e liquidez do token.
+
+## O que funciona hoje
+
+- **Swap real** na BNB Chain (chainId 56) sobre a liquidez das pools V2 da PancakeSwap
+  (Router `0x10ED43C718714eb63d5aA57B78B54704E256024E`): cotação ao vivo via `getAmountsOut`,
+  slippage configurável, approve, impacto de preço, mínimo recebido, taxa da pool (0,25%),
+  saldo da carteira e rota via WBNB quando não há par direto.
+- **LIGHT como token da casa**: primeiro na lista, par padrão BNB → LIGHT, pool LIGHT/BNB em destaque.
+- **Carteira**: MetaMask/injetadas (wagmi + viem). WalletConnect liga sozinho se
+  `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` estiver definido no ambiente (chave pública de projeto).
+- **Tokens**: LIGHT, BNB, WBNB, USDT, USDC, BUSD, CAKE, BTCB, ETH + importar por endereço
+  (símbolo/decimais lidos on-chain).
+- **Pools**: pares principais com reservas e TVL lidos on-chain; APR não é exibido sem fonte de volume.
+- **Liquidez**: adicionar/remover via router (`addLiquidityETH`, `removeLiquidityETH` etc.),
+  posição LP e % da pool.
+- **Preços USD**: CoinGecko (API pública sem chave), com fallback gracioso.
+- Tema claro/escuro, mobile-first, pt-BR. Sem promessa de retorno em nenhum texto.
+
+## Rodar local
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm run build      # export estático em out/ (Cloudflare Pages)
+npm run quote:proof  # cotação real read-only no router via RPC público
+```
+
+## Deploy (Cloudflare Pages)
+
+Projeto Pages `lightdefi-dex`, build `npm run build`, output `out`. O `wrangler.toml` já está no repo.
+Conectando o repo GitHub ao Pages, cada push na `main` publica.
+
+## Fase 2 — contratos próprios
+
+`contracts/` traz o AMM próprio estilo Uniswap V2 (LightFactory, LightPair, LightRouter),
+compilado e pronto, com README de deploy. **Nada foi deployado**: deploy exige carteira + gas
+do dono e auditoria antes de mainnet com dinheiro real. Quando os contratos próprios subirem,
+basta trocar `ROUTER_V2`/`FACTORY_V2` em `lib/tokens.ts`. Farm/staking também é fase 2.
+
+## Segurança
+
+Nenhum segredo em código/repo/front. Nenhuma chave privada em lugar nenhum. A DEX nunca
+custodia fundos: toda troca é assinada na carteira do usuário direto no contrato do router.
+Confira sempre o endereço do token antes de trocar. Cripto envolve risco.
