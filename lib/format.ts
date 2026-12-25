@@ -62,3 +62,42 @@ export function plainAmountString(value: number, maxDecimals = 18): string {
 export function shortAddress(addr: string): string {
   return addr.slice(0, 6) + "…" + addr.slice(-4);
 }
+
+/**
+ * Entrada de valor pt-BR: o teclado decimal do celular manda vírgula.
+ * Normaliza pra string com ponto (formato interno/parseUnits), aceitando
+ * só dígitos e um separador. Retorna null se a digitação é inválida
+ * (a tela simplesmente ignora a tecla).
+ */
+export function normalizeAmountInput(raw: string): string | null {
+  const cleaned = raw.replace(/\s/g, "").replace(",", ".");
+  if (cleaned === "") return "";
+  if (!/^\d*\.?\d*$/.test(cleaned)) return null;
+  return cleaned;
+}
+
+/** Exibição do valor digitado com vírgula decimal (pt-BR). */
+export function displayAmountInput(normalized: string): string {
+  return normalized.replace(".", ",");
+}
+
+/** Mensagem de erro de carteira/transação em pt-BR, com caminho de correção. */
+export function friendlyTxError(error: unknown, action: string): string {
+  const msg = error instanceof Error ? error.message : String(error ?? "");
+  if (/user rejected|rejected the request|denied|cancel/i.test(msg)) {
+    return `Você recusou ${action} na carteira. Nada foi enviado — toque de novo quando quiser.`;
+  }
+  if (/insufficient funds/i.test(msg)) {
+    return "Saldo insuficiente pra pagar o valor + taxa de rede (BNB). Reduza o valor ou deposite BNB e tente de novo.";
+  }
+  if (/slippage|INSUFFICIENT_OUTPUT_AMOUNT|EXCESSIVE_INPUT_AMOUNT/i.test(msg)) {
+    return "O preço moveu além do slippage tolerado e a troca reverteu (seus tokens não saíram). Tente de novo ou aumente o slippage no botão Slippage.";
+  }
+  if (/deadline|EXPIRED/i.test(msg)) {
+    return "A cotação expirou antes da confirmação. Confira o valor e tente de novo.";
+  }
+  const firstLine = msg.split("\n").find((l) => l.trim())?.trim();
+  return firstLine
+    ? `Não deu pra concluir ${action}: ${firstLine}`
+    : `Não deu pra concluir ${action}. Tente de novo.`;
+}

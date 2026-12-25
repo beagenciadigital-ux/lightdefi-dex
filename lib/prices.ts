@@ -62,21 +62,61 @@ export function useLightUsdPrice(bnbUsd: number | undefined) {
   }, [data, bnbUsd]);
 }
 
+const USDT = TOKENS.find((t) => t.symbol === "USDT")!.address as Address;
+const STABLES = new Set(["USDT", "USDC", "BUSD"]);
+
 /**
- * Preço em dólar por símbolo de token (LIGHT derivado da pool, resto CoinGecko).
+ * Fallback ON-CHAIN do preço do BNB em dólar (pool WBNB/USDT), pra tela
+ * nunca ficar sem dólar se o CoinGecko cair/limitar. USDT ≈ US$ 1.
+ */
+export function useBnbUsdOnChain() {
+  const { data: pair } = useReadContract({
+    address: FACTORY_V2, abi: factoryAbi, functionName: "getPair",
+    args: [WBNB, USDT],
+  });
+  const pairAddress = pair && pair !== zeroAddress ? (pair as Address) : undefined;
+  const { data } = useReadContracts({
+    contracts: pairAddress
+      ? [
+          { address: pairAddress, abi: pairAbi, functionName: "getReserves" as const },
+          { address: pairAddress, abi: pairAbi, functionName: "token0" as const },
+        ]
+      : [],
+    query: { enabled: !!pairAddress, refetchInterval: 60_000 },
+  });
+  return useMemo(() => {
+    const reserves = data?.[0]?.result as readonly [bigint, bigint, number] | undefined;
+    const token0 = data?.[1]?.result as Address | undefined;
+    if (!reserves || !token0) return undefined;
+    const wbnbIsToken0 = token0.toLowerCase() === WBNB.toLowerCase();
+    const reserveWbnb = Number(formatUnits(wbnbIsToken0 ? reserves[0] : reserves[1], 18));
+    const reserveUsdt = Number(formatUnits(wbnbIsToken0 ? reserves[1] : reserves[0], 18));
+    if (!(reserveWbnb > 0) || !(reserveUsdt > 0)) return undefined;
+    return reserveUsdt / reserveWbnb;
+  }, [data]);
+}
+
+/**
+ * Preço em dólar por símbolo de token (LIGHT derivado da pool, resto
+ * CoinGecko, BNB com fallback on-chain, stablecoins ≈ US$ 1).
  * Token importado/desconhecido: sem preço (undefined) — a tela só omite o dólar.
  */
 export function useTokenUsdPrices(): Record<string, number | undefined> {
   const { data: prices } = useUsdPrices();
-  const lightUsd = useLightUsdPrice(prices?.["binancecoin"]);
+  const bnbOnChain = useBnbUsdOnChain();
+  const bnbUsd = prices?.["binancecoin"] ?? bnbOnChain;
+  const lightUsd = useLightUsdPrice(bnbUsd);
   return useMemo(() => {
     const out: Record<string, number | undefined> = {};
     for (const t of TOKENS) {
-      out[t.symbol] = t.symbol === "LIGHT" ? lightUsd
+      out[t.symbol] =
+        t.symbol === "LIGHT" ? lightUsd
+        : t.symbol === "BNB" || t.symbol === "WBNB" ? bnbUsd
+        : STABLES.has(t.symbol) ? (t.coingeckoId ? prices?.[t.coingeckoId] : undefined) ?? 1
         : t.coingeckoId ? prices?.[t.coingeckoId] : undefined;
     }
     return out;
-  }, [prices, lightUsd]);
+  }, [prices, lightUsd, bnbUsd]);
 }
 
 /** Valor em dólar de uma quantidade; null quando não há preço (fallback gracioso). */

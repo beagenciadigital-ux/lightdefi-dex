@@ -1,30 +1,114 @@
 @import "tailwindcss";
+
 @custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Tokens shadcn/ui (padrão oficial: variáveis CSS + @theme inline).
+ * Paleta LightDex: âmbar solar sobre pedra quente.
+ * Contraste conferido (WCAG AA, texto normal >= 4,5:1) nos dois temas:
+ * - claro: primary #b45309 = 5,02:1 sobre branco (texto e botão c/ branco);
+ *   muted-foreground #57534e = 6,85:1 sobre muted; secondary-fg 6,37:1.
+ * - escuro: primary #fbbf24 = 10,48:1 sobre card; muted-foreground
+ *   #a8a29e = 6,01:1 sobre muted.
+ */
+@theme {
+  --font-sans: ui-sans-system, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
-  --color-ring: var(--ring);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-border: var(--border);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
 }
+
 :root {
-  --background: #fffaf0; --foreground: #1c1917; --card: #ffffff;
-  --card-foreground: #1c1917; --ring: #d97706;
-  --muted: #fef3c7; --muted-foreground: #57534e; --border: #fde68a;
-  --primary: #f59e0b; --primary-foreground: #1c1917; --accent: #f97316;
+  --radius: 1rem;
+  --background: #fffaf0;
+  --foreground: #1c1917;
+  --card: #ffffff;
+  --card-foreground: #1c1917;
+  --popover: #ffffff;
+  --popover-foreground: #1c1917;
+  --primary: #b45309;
+  --primary-foreground: #ffffff;
+  --secondary: #fef3c7;
+  --secondary-foreground: #92400e;
+  --muted: #fef3c7;
+  --muted-foreground: #57534e;
+  --accent: #ffedd5;
+  --accent-foreground: #7c2d12;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: #d9c08a;
+  --input: #b8a888;
+  --ring: #b45309;
+  color-scheme: light;
 }
+
 .dark {
-  --background: #0c0a09; --foreground: #fafaf9; --card: #1c1917;
-  --card-foreground: #fafaf9; --ring: #fbbf24;
-  --muted: #292524; --muted-foreground: #a8a29e; --border: #44403c;
-  --primary: #fbbf24; --primary-foreground: #1c1917; --accent: #fb923c;
+  --background: #0c0a09;
+  --foreground: #fafaf9;
+  --card: #1c1917;
+  --card-foreground: #fafaf9;
+  --popover: #1c1917;
+  --popover-foreground: #fafaf9;
+  --primary: #fbbf24;
+  --primary-foreground: #1c1917;
+  --secondary: #292524;
+  --secondary-foreground: #fafaf9;
+  --muted: #292524;
+  --muted-foreground: #a8a29e;
+  --accent: #292524;
+  --accent-foreground: #fafaf9;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: #57534e;
+  --input: #78716c;
+  --ring: #fbbf24;
+  color-scheme: dark;
 }
-body { background: var(--background); color: var(--foreground); font-family: ui-sans-system, system-ui, sans-serif; }
-input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background font-sans text-foreground;
+  }
+  /* Foco visível consistente em qualquer interativo sem estilo próprio. */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+}
+
+/* Respeita quem prefere menos movimento. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

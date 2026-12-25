@@ -8,10 +8,20 @@ export default function HomePage() {
     <div className="flex flex-col items-center">
       <section className="py-10 text-center sm:py-14">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo-light.png" alt="LightDex" className="mx-auto mb-4 h-20 w-20 rounded-full shadow-lg" />
-        <Badge variant="secondary" className="mb-3 px-4 py-1.5 text-sm text-primary"><Sun size={16} /> LightDex · Energia solar + DeFi</Badge>
-        <h1 className="mx-auto max-w-2xl text-4xl font-extrabold tracking-tight sm:text-5xl">
-          Troque <span className="bg-gradient-to-r from-amber-500 to-orange-500 bg-clip-text text-transparent">LIGHT</span> na BNB Chain
+        <img
+          src="/logo-light.png"
+          alt="Logo oficial do Light DeFi"
+          className="mx-auto mb-4 h-20 w-20 rounded-full shadow-lg"
+        />
+        <Badge variant="secondary" className="mb-3 px-4 py-1.5 text-sm">
+          <Sun size={16} aria-hidden /> LightDex · Energia solar + DeFi
+        </Badge>
+        <h1 className="mx-auto max-w-2xl text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
+          Troque{" "}
+          <span className="bg-gradient-to-r from-amber-700 to-orange-700 bg-clip-text text-transparent dark:from-amber-400 dark:to-orange-400">
+            LIGHT
+          </span>{" "}
+          na BNB Chain
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-base text-muted-foreground sm:text-lg">
           O Light DeFi financia usinas solares fotovoltaicas no Brasil e no mundo, e os detentores do
@@ -20,15 +30,15 @@ export default function HomePage() {
         </p>
       </section>
       <SwapCard />
-      <section className="mt-12 grid w-full max-w-3xl gap-3 sm:grid-cols-3">
+      <section aria-label="Como funciona" className="mt-12 grid w-full max-w-3xl gap-3 sm:grid-cols-3">
         {[
           { icon: Sun, title: "Token da casa", text: "LIGHT é o par padrão da LightDex: BNB → LIGHT em um clique, direto na pool oficial." },
           { icon: Zap, title: "Swap de verdade", text: "Cotação ao vivo on-chain, slippage configurável e impacto de preço antes de confirmar." },
           { icon: Droplets, title: "Liquidez", text: "Forneça liquidez nas pools e receba parte da taxa de 0,25% de cada troca." },
         ].map(({ icon: Icon, title, text }) => (
-          <Card key={title} className="p-5">
-            <Icon size={24} className="text-primary" />
-            <h3 className="mt-2 font-extrabold">{title}</h3>
+          <Card key={title} className="gap-0 p-5">
+            <Icon size={24} aria-hidden className="text-primary" />
+            <h2 className="mt-2 font-extrabold">{title}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{text}</p>
           </Card>
         ))}

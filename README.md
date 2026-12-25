@@ -11,8 +11,11 @@ usinas solares no Brasil e no mundo; a LightDex é a casa de troca e liquidez do
   slippage configurável, approve, impacto de preço, mínimo recebido, taxa da pool (0,25%),
   saldo da carteira e rota via WBNB quando não há par direto.
 - **LIGHT como token da casa**: primeiro na lista, par padrão BNB → LIGHT, pool LIGHT/BNB em destaque.
-- **Carteira**: MetaMask/injetadas (wagmi + viem). WalletConnect liga sozinho se
-  `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` estiver definido no ambiente (chave pública de projeto).
+- **Carteira**: dentro do navegador da carteira (Trust/MetaMask/Phantom) ou com extensão,
+  conectar é direto via carteira injetada — sem deep link de "abrir no app" (dentro da Trust
+  isso dá "Deep Link não suportado"). Fora dela: WalletConnect (se configurado, ver abaixo),
+  deep links MetaMask/Phantom e orientação na tela pra Trust (app → Descobrir →
+  dex.lightdefi.org), porque a Trust não suporta deep link.
 - **Tokens**: LIGHT, BNB, WBNB, USDT, USDC, BUSD, CAKE, BTCB, ETH + importar por endereço
   (símbolo/decimais lidos on-chain).
 - **Pools**: pares principais com reservas e TVL lidos on-chain; APR não é exibido sem fonte de volume.
@@ -20,6 +23,21 @@ usinas solares no Brasil e no mundo; a LightDex é a casa de troca e liquidez do
   posição LP e % da pool.
 - **Preços USD**: CoinGecko (API pública sem chave), com fallback gracioso.
 - Tema claro/escuro, mobile-first, pt-BR. Sem promessa de retorno em nenhum texto.
+
+## WalletConnect (Reown) — só plugar o Project ID
+
+O código já está pronto (`lib/wagmi.ts`): com o Project ID definido, o botão
+"Conectar carteira" abre o WalletConnect (QR Code no desktop, deep link pro app
+da carteira no celular), que funciona dentro de qualquer navegador.
+
+1. Criar o projeto grátis em https://cloud.reown.com e copiar o **Project ID**
+   (é chave pública de projeto, pode ir no front).
+2. Definir `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=<id>` — local em `.env.local`
+   (modelo em `.env.example`), produção nas variáveis de ambiente do deploy.
+3. **Rebuild + redeploy**: é variável `NEXT_PUBLIC_`, entra no bundle em tempo
+   de build (site estático). Sem rebuild, o ID novo não aparece.
+
+Sem o ID, nada quebra: vale o fluxo de carteira injetada + deep links acima.
 
 ## Rodar local
 
