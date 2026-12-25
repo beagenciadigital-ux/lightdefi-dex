@@ -7,14 +7,29 @@ import { Header } from "@/components/header";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://dex.lightdefi.org"),
-  title: "LightDex — troque LIGHT na BNB Chain",
+  // Cada página define o seu título/OG via pageMetadata (lib/page-metadata.ts);
+  // isto aqui é só o padrão pra rota futura sem metadata própria.
+  title: {
+    default: "LightDex — troque LIGHT na BNB Chain",
+    template: "%s | LightDex",
+  },
   description:
     "LightDex: troque LIGHT e outros tokens BEP-20 na BNB Chain. O Light DeFi financia usinas solares fotovoltaicas; aqui você faz swap e fornece liquidez nas pools.",
   icons: { icon: "/logo-light.png", apple: "/logo-light.png" },
   openGraph: {
+    type: "website",
+    siteName: "LightDex",
+    locale: "pt_BR",
     title: "LightDex — troque LIGHT na BNB Chain",
     description: "LightDex: swap e liquidez do token LIGHT na BNB Chain.",
-    images: ["/logo-light.png"],
+    images: [
+      {
+        url: "/logo-light.png",
+        width: 200,
+        height: 200,
+        alt: "Logo oficial do Light DeFi",
+      },
+    ],
   },
 };
 

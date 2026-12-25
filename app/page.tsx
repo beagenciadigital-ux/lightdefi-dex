@@ -1,7 +1,17 @@
+import type { Metadata } from "next";
 import { Sun, Zap, Droplets } from "lucide-react";
 import { SwapCard } from "@/components/swap-card";
+import { ShareButton } from "@/components/share-button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { pageMetadata } from "@/lib/page-metadata";
+
+export const metadata: Metadata = pageMetadata({
+  title: "Swap de LIGHT na BNB Chain | LightDex",
+  description:
+    "Troque LIGHT e outros tokens BEP-20 na BNB Chain, direto da sua carteira. O Light DeFi financia usinas solares fotovoltaicas.",
+  path: "/",
+});
 
 export default function HomePage() {
   return (
@@ -28,6 +38,9 @@ export default function HomePage() {
           token participam dos resultados das usinas. Na LightDex você compra, vende e fornece liquidez do
           LIGHT direto da sua carteira, sem intermediário.
         </p>
+        <div className="mt-6 flex justify-center">
+          <ShareButton />
+        </div>
       </section>
       <SwapCard />
       <section aria-label="Como funciona" className="mt-12 grid w-full max-w-3xl gap-3 sm:grid-cols-3">
