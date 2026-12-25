@@ -55,6 +55,10 @@ export function ConnectButton() {
                 className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium hover:bg-muted">
                 <Wallet size={16} className="text-primary" /> Abrir na Trust Wallet (celular)
               </a>
+              <a href={`https://phantom.app/ul/browse/${encodeURIComponent(window.location.href)}?ref=${encodeURIComponent(window.location.origin)}`}
+                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium hover:bg-muted">
+                <Wallet size={16} className="text-primary" /> Abrir na Phantom (celular)
+              </a>
             </>
           )}
           <p className="px-3 py-2 text-xs text-muted-foreground">No celular, abra pelo app da carteira. Rede: BNB Chain.</p>

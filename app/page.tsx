@@ -5,6 +5,8 @@ export default function HomePage() {
   return (
     <div className="flex flex-col items-center">
       <section className="py-10 text-center sm:py-14">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo-light.png" alt="Light DeFi" className="mx-auto mb-4 h-20 w-20 rounded-full shadow-lg" />
         <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-muted px-4 py-1.5 text-sm font-bold text-primary">
           <Sun size={16} /> Energia solar + DeFi
         </p>

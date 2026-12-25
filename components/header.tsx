@@ -25,9 +25,8 @@ export function Header() {
     <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
         <Link href="/" className="flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 to-orange-500 text-stone-900 shadow">
-            <Sun size={20} strokeWidth={2.5} />
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-light.png" alt="Light DeFi" className="h-9 w-9 rounded-full shadow" />
           <span className="text-lg font-extrabold tracking-tight">Light<span className="text-primary">DeFi</span></span>
         </Link>
         <nav className="hidden items-center gap-1 sm:flex">

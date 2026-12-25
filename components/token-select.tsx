@@ -10,10 +10,8 @@ import { shortAddress } from "@/lib/format";
 export function TokenIcon({ token, size = 24 }: { token: Token; size?: number }) {
   if (token.symbol === "LIGHT") {
     return (
-      <span className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 to-orange-500 text-stone-900"
-        style={{ width: size, height: size }}>
-        <Sun size={size * 0.65} strokeWidth={2.5} />
-      </span>
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src="/logo-light.png" alt="LIGHT" className="shrink-0 rounded-full" style={{ width: size, height: size }} />
     );
   }
   return (
